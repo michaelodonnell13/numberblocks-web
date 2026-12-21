@@ -1,0 +1,444 @@
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.hud-status-pill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 4px solid #ffffff;
+  box-shadow: 0 6px 0 rgba(15, 23, 42, 0.16), 0 10px 24px rgba(15, 23, 42, 0.14);
+  border-radius: 26px;
+  padding: 8px 16px;
+}
+
+.status-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.35);
+  box-shadow: inset 0 -4px 0 rgba(15, 23, 42, 0.2);
+}
+
+.status-dims {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 22px;
+  font-weight: 900;
+  color: #334155;
+}
+
+.status-ray {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fef08a;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.8);
+}
+
+.status-ray.paused {
+  opacity: 0.35;
+  box-shadow: none;
+}
+
+.status-dim-badge {
+  font-size: 16px;
+  font-weight: 900;
+  padding: 5px 11px;
+  border-radius: 14px;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.status-dim-badge.is-3d {
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  color: #ffffff;
+}
+
+.hud-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.level-pills {
+  pointer-events: auto;
+  display: flex;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 3px solid #ffffff;
+  border-radius: 26px;
+  padding: 4px;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.14);
+}
+
+.level-pill {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  font-weight: 900;
+  color: #475569;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.level-pill.active {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #ffffff;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.18);
+}
+
+.level-pill:active {
+  transform: scale(0.94);
+}
+
+.hud-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.hud-dpad {
+  display: flex;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.hud-dpad-3d {
+  display: grid;
+  grid-template-columns: repeat(3, 66px);
+  grid-template-rows: repeat(2, 66px);
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-dpad-3d .hud-btn-move {
+  width: 66px;
+  height: 66px;
+  border-radius: 22px;
+}
+
+.hud-dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.hud-dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.hud-dpad-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.hud-dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.hud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 12px;
+  max-width: 520px;
+  pointer-events: auto;
+}
+
+.hud-btn {
+  pointer-events: auto;
+  position: relative;
+  border: 4px solid #ffffff;
+  border-radius: 24px;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #ffffff;
+  box-shadow: 0 7px 0 rgba(15, 23, 42, 0.22), 0 10px 20px rgba(15, 23, 42, 0.16);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+  padding: 0;
+  outline: none;
+}
+
+.hud-btn:active:not(:disabled) {
+  transform: translateY(4px) scale(0.96);
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.22);
+}
+
+.hud-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+  filter: grayscale(0.45);
+}
+
+.hud-btn-round {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+}
+
+.hud-btn-move {
+  width: 82px;
+  height: 82px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #60a5fa, #2563eb);
+}
+
+.hud-btn-jump {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+}
+
+.hud-btn-rect {
+  background: linear-gradient(180deg, #818cf8, #4f46e5);
+}
+
+.hud-btn-rotate {
+  background: linear-gradient(180deg, #2dd4bf, #0d9488);
+}
+
+.hud-btn-step {
+  background: linear-gradient(180deg, #fde047, #eab308);
+  color: #1e293b;
+}
+
+.hud-btn-combine {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+}
+
+.hud-btn-combine.pulse {
+  animation: hud-pulse 0.9s infinite ease-in-out;
+  box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.45), 0 7px 0 rgba(15, 23, 42, 0.22);
+}
+
+.hud-btn-split {
+  background: linear-gradient(180deg, #fb923c, #ea580c);
+}
+
+.hud-btn-switch {
+  background: linear-gradient(180deg, #e879f9, #a21caf);
+}
+
+.hud-btn-util {
+  background: linear-gradient(180deg, #f8fafc, #e2e8f0);
+  color: #334155;
+}
+
+.key-hint {
+  position: absolute;
+  bottom: 4px;
+  right: 7px;
+  font-size: 11px;
+  font-weight: 900;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.jump-pips {
+  position: absolute;
+  top: 7px;
+  display: flex;
+  gap: 3px;
+}
+
+.jump-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* Visual Split Picker Popover (zero text) */
+.split-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.28);
+  z-index: 20;
+}
+
+.split-card {
+  background: rgba(255, 255, 255, 0.97);
+  border: 6px solid #ffffff;
+  border-radius: 34px;
+  padding: 20px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.26);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 92vw;
+}
+
+.split-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.split-pair-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f1f5f9;
+  border: 4px solid #cbd5e1;
+  border-radius: 24px;
+  padding: 12px 18px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.14);
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+
+.split-pair-btn:hover {
+  border-color: #38bdf8;
+  transform: translateY(-2px);
+}
+
+.split-pair-btn:active {
+  transform: translateY(3px);
+}
+
+.mini-block-pill {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.35);
+  box-shadow: inset 0 -4px 0 rgba(15, 23, 42, 0.2);
+}
+
+.split-plus {
+  font-size: 26px;
+  font-weight: 900;
+  color: #64748b;
+}
+
+/* Goal celebration overlay (zero text) */
+.goal-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.45), rgba(15, 23, 42, 0.25));
+  z-index: 30;
+}
+
+.goal-star-burst {
+  animation: goal-bounce 0.9s infinite ease-in-out;
+  filter: drop-shadow(0 12px 24px rgba(245, 158, 11, 0.55));
+}
+
+.goal-actions {
+  display: flex;
+  gap: 20px;
+}
+
+.goal-replay-btn {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 6px solid #ffffff;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 9px 0 rgba(15, 23, 42, 0.22), 0 14px 28px rgba(15, 23, 42, 0.22);
+}
+
+.goal-next-btn {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+}
+
+.goal-replay-btn:active {
+  transform: translateY(5px);
+}
+
+@keyframes hud-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes goal-bounce {
+  0%, 100% {
+    transform: scale(1) rotate(-4deg);
+  }
+  50% {
+    transform: scale(1.12) rotate(4deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .hud-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 20px;
+  }
+  .hud-btn-move {
+    width: 68px;
+    height: 68px;
+  }
+  .hud-btn-jump {
+    width: 74px;
+    height: 74px;
+  }
+}

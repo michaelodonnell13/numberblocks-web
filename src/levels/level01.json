@@ -1,0 +1,52 @@
+{
+  "id": "level01",
+  "name": "BlockMaths Playground",
+  "mode": "MODE_2D",
+  "bounds": {
+    "minX": 1,
+    "maxX": 57,
+    "minY": 0,
+    "maxY": 22
+  },
+  "solids": [
+    { "x": 0, "y": 0, "width": 29, "height": 1, "style": "grass" },
+    { "x": 0, "y": 1, "width": 1, "height": 10, "style": "stone" },
+    { "x": 11, "y": 3, "width": 7, "height": 4, "style": "wood" },
+    { "x": 29, "y": 0, "width": 12, "height": 6, "style": "grass" },
+    { "x": 51, "y": 0, "width": 7, "height": 7, "style": "grass" },
+    { "x": 57, "y": 7, "width": 1, "height": 8, "style": "stone" }
+  ],
+  "blocks": [
+    { "value": 3, "x": 3, "y": 1 },
+    { "value": 3, "x": 6, "y": 1 }
+  ],
+  "mirrors": [
+    {
+      "id": "mirror-1",
+      "position": { "x": 21, "y": 1, "z": 0 },
+      "exitOffset": { "x": 2, "y": 0, "z": 0 },
+      "maxCopies": 1
+    }
+  ],
+  "rayPickups": [
+    {
+      "id": "ray-1",
+      "position": { "x": 35, "y": 6, "z": 0 }
+    }
+  ],
+  "numberTracks": [
+    {
+      "id": "track-4",
+      "trackFactor": 4,
+      "speed": 7.5,
+      "waypoints": [
+        { "x": 40.0, "y": 7.0, "z": 0 },
+        { "x": 45.5, "y": 9.2, "z": 0 },
+        { "x": 52.5, "y": 8.5, "z": 0 }
+      ]
+    }
+  ],
+  "goal": {
+    "position": { "x": 55, "y": 7, "z": 0 }
+  }
+}

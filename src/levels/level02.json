@@ -1,0 +1,71 @@
+{
+  "id": "level02",
+  "name": "Flatland to Blockworld",
+  "mode": "MODE_2D",
+  "bounds": {
+    "minX": 1,
+    "maxX": 54,
+    "minY": 0,
+    "maxY": 22,
+    "minZ": -5,
+    "maxZ": 5
+  },
+  "solids": [
+    { "x": 0, "y": 0, "z": 0, "width": 11, "height": 1, "depth": 1, "style": "grass" },
+    { "x": 0, "y": 1, "z": 0, "width": 1, "height": 8, "depth": 1, "style": "stone" },
+    { "x": 10, "y": 1, "z": 0, "width": 1, "height": 7, "depth": 1, "style": "stone" },
+
+    { "x": 6, "y": 0, "z": 1, "width": 12, "height": 1, "depth": 4, "style": "grass" },
+    { "x": 11, "y": 0, "z": 0, "width": 7, "height": 1, "depth": 1, "style": "grass" },
+
+    { "x": 18, "y": 0, "z": -2, "width": 14, "height": 1, "depth": 7, "style": "grass" },
+    { "x": 18, "y": 1, "z": -2, "width": 4, "height": 6, "depth": 3, "style": "wood" },
+    { "x": 18, "y": 1, "z": 3, "width": 4, "height": 6, "depth": 2, "style": "wood" },
+    { "x": 18, "y": 3, "z": 1, "width": 4, "height": 4, "depth": 2, "style": "wood" },
+
+    { "x": 32, "y": 0, "z": -3, "width": 11, "height": 6, "depth": 7, "style": "grass" },
+
+    { "x": 49, "y": 0, "z": -5, "width": 5, "height": 7, "depth": 5, "style": "grass" }
+  ],
+  "blocks": [
+    { "value": 3, "x": 3, "y": 1, "z": 0 },
+    { "value": 3, "x": 5, "y": 1, "z": 0 },
+    { "value": 2, "x": 13, "y": 1, "z": 2 }
+  ],
+  "portals": [
+    {
+      "id": "portal-1",
+      "position": { "x": 8, "y": 1, "z": 0 },
+      "cooldownSeconds": 0.9
+    }
+  ],
+  "mirrors": [
+    {
+      "id": "mirror-2",
+      "position": { "x": 26, "y": 1, "z": 1 },
+      "exitOffset": { "x": 2, "y": 0, "z": 0 },
+      "maxCopies": 1
+    }
+  ],
+  "rayPickups": [
+    {
+      "id": "ray-2",
+      "position": { "x": 37, "y": 6, "z": 0 }
+    }
+  ],
+  "numberTracks": [
+    {
+      "id": "track-4-3d",
+      "trackFactor": 4,
+      "speed": 7.5,
+      "waypoints": [
+        { "x": 42.0, "y": 7.0, "z": 0.5 },
+        { "x": 46.5, "y": 9.2, "z": -1.2 },
+        { "x": 51.5, "y": 8.5, "z": -2.5 }
+      ]
+    }
+  ],
+  "goal": {
+    "position": { "x": 52, "y": 7, "z": -3 }
+  }
+}
