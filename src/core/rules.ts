@@ -1,4 +1,4 @@
-import type { LevelMode, MagicMirrorState, NumberblockState, Vec3f } from './blockTypes';
+import type { LevelMode, MagicMirrorState, NumberblockState, RayAxis, Vec3f } from './blockTypes';
 
 export const FIXED_DT = 1 / 60;
 export const GRAVITY = 32; // grid units / s^2
@@ -47,19 +47,20 @@ export function isRayActive(
 }
 
 /**
- * A Ray-enabled rectangular Numberblock can ride a NumberTrack if its current
- * width OR height (or depth in MODE_3D) matches `trackFactor`.
+ * A Ray-enabled rectangular Numberblock can ride a NumberTrack only when its dimension
+ * along the track's ray orientation matches `trackFactor`:
+ * - In MODE_2D: always vertical height (`dimensions.y === trackFactor`).
+ * - In MODE_3D: matches the track's `rayAxis` (`'y'` height, or `'x'` / `'z'` horizontal width).
  */
 export function canRideNumberTrack(
   block: Pick<NumberblockState, 'hasRayAbility' | 'shapeMode' | 'dimensions'>,
   trackFactor: number,
-  mode: LevelMode = 'MODE_2D'
+  mode: LevelMode = 'MODE_2D',
+  rayAxis: RayAxis = 'y'
 ): boolean {
   if (!isRayActive(block)) return false;
-  if (block.dimensions.x === trackFactor || block.dimensions.y === trackFactor) {
-    return true;
-  }
-  return mode === 'MODE_3D' && block.dimensions.z === trackFactor;
+  const effectiveAxis: RayAxis = mode === 'MODE_2D' ? 'y' : rayAxis;
+  return block.dimensions[effectiveAxis] === trackFactor;
 }
 
 /**

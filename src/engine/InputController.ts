@@ -4,6 +4,10 @@ import type { SimInput } from '../game/Simulation';
 export interface InputCallbacks {
   getActiveMode: () => LevelMode;
   getCameraYawQuadrant: () => 0 | 1 | 2 | 3;
+  isEditorActive: () => boolean;
+  isDialogueBlocking: () => boolean;
+  onAdvanceDialogue: () => void;
+  onInteract: () => void;
   onCycleRectangle: () => void;
   onRotateCameraLeft: () => void;
   onRotateCameraRight: () => void;
@@ -12,7 +16,7 @@ export interface InputCallbacks {
   onCombine: () => void;
   onToggleSplitMenu: () => void;
   onCycleSelection: () => void;
-  onSelectBlockAtPoint: (clientX: number, clientY: number) => void;
+  onSelectTargetAtPoint: (clientX: number, clientY: number) => void;
 }
 
 /**
@@ -111,6 +115,8 @@ export class InputController {
   }
 
   private onKeyDown = (e: KeyboardEvent): void => {
+    if (this.callbacks.isEditorActive()) return;
+
     if (
       ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab'].includes(e.code)
     ) {
@@ -121,11 +127,23 @@ export class InputController {
     this.keysDown.add(e.code);
     if (!firstPress) return;
 
+    if (this.callbacks.isDialogueBlocking()) {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        this.callbacks.onAdvanceDialogue();
+      }
+      return;
+    }
+
     const mode = this.callbacks.getActiveMode();
 
     switch (e.code) {
       case 'Space':
         this.jumpEdgeQueued = true;
+        break;
+      case 'Enter':
+      case 'KeyV':
+        this.callbacks.onInteract();
         break;
       case 'ArrowUp':
       case 'KeyW':
@@ -172,7 +190,8 @@ export class InputController {
   };
 
   private onPointerDown = (e: PointerEvent): void => {
-    this.callbacks.onSelectBlockAtPoint(e.clientX, e.clientY);
+    if (this.callbacks.isEditorActive() || this.callbacks.isDialogueBlocking()) return;
+    this.callbacks.onSelectTargetAtPoint(e.clientX, e.clientY);
   };
 
   public dispose(): void {

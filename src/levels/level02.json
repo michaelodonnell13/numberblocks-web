@@ -30,7 +30,144 @@
   "blocks": [
     { "value": 3, "x": 3, "y": 1, "z": 0 },
     { "value": 3, "x": 5, "y": 1, "z": 0 },
-    { "value": 2, "x": 13, "y": 1, "z": 2 }
+    {
+      "value": 2,
+      "x": 13,
+      "y": 1,
+      "z": 2,
+      "recruitable": true,
+      "recruitDialogueId": "lvl2_recruit_two"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc-lord-flat",
+      "visual": "antagonist",
+      "name": "Lord Flat",
+      "position": { "x": 9, "y": 1, "z": 0 },
+      "dialogueId": "lvl2_antagonist_taunt"
+    },
+    {
+      "id": "guide-3d-stairs",
+      "visual": "star_guide",
+      "name": "Star Guide",
+      "position": { "x": 23, "y": 1, "z": 2 },
+      "dialogueId": "lvl2_stairs_tip"
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "lvl2_intro",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl2_intro_01",
+          "speakerKind": "npc",
+          "speakerVisual": "antagonist",
+          "speakerName": "Lord Flat",
+          "mood": "mischievous",
+          "text": "Mwahaha! I built the tallest wall in Flatland and trapped Two behind it! You'll NEVER get past it in 2D!"
+        },
+        {
+          "id": "lvl2_intro_02",
+          "speakerKind": "block",
+          "speakerName": "Three",
+          "speakerValue": 3,
+          "mood": "curious",
+          "text": "Hmm... what is that glowing blue doorway with the spinning cube in front of the wall? Let's walk into it!"
+        }
+      ]
+    },
+    {
+      "id": "lvl2_antagonist_taunt",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl2_taunt_01",
+          "speakerKind": "npc",
+          "speakerVisual": "antagonist",
+          "speakerName": "Lord Flat",
+          "mood": "mischievous",
+          "text": "Heh! Don't even THINK about stepping into that shiny blue portal... you definitely won't find a way around my wall!"
+        }
+      ]
+    },
+    {
+      "id": "lvl2_portal_3d",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl2_portal_01",
+          "speakerKind": "environment",
+          "speakerName": "3D Portal",
+          "mood": "excited",
+          "text": "WHOA!! Welcome to 3D! Press Q and E to spin the camera, walk around Lord Flat's wall, and rescue Two!"
+        }
+      ]
+    },
+    {
+      "id": "lvl2_recruit_two",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl2_recruit_two_01",
+          "speakerKind": "block",
+          "speakerName": "Two",
+          "speakerValue": 2,
+          "mood": "excited",
+          "text": "Hooray, you found me! I'm joining your team! Combine 6 + 2 into Eight (C), then press R to become a 2 × 2 × 2 cube for that square tunnel!"
+        }
+      ]
+    },
+    {
+      "id": "lvl2_stairs_tip",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl2_stairs_01",
+          "speakerKind": "npc",
+          "speakerVisual": "star_guide",
+          "speakerName": "Star Guide",
+          "mood": "happy",
+          "text": "Great job getting through the 3D tunnel! Split into Six, use the Magic Mirror, and build a Step Squad staircase to climb the cliff!"
+        }
+      ]
+    },
+    {
+      "id": "lvl2_track_hint",
+      "blocking": false,
+      "lines": [
+        {
+          "id": "lvl2_track_hint_01",
+          "speakerKind": "environment",
+          "speakerName": "3D 4-Ray Track",
+          "mood": "curious",
+          "text": "Look at the 4 side-by-side rays! Press R until Four stretches 4 blocks wide across all 4 lanes!"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "trig_lvl2_start",
+      "type": "onLevelStart",
+      "dialogueId": "lvl2_intro",
+      "once": true
+    },
+    {
+      "id": "trig_lvl2_portal",
+      "type": "onSimEvent",
+      "eventType": "dimensionShift",
+      "dialogueId": "lvl2_portal_3d",
+      "once": true
+    },
+    {
+      "id": "trig_lvl2_track_mismatch",
+      "type": "onSimEvent",
+      "eventType": "trackMismatch",
+      "dialogueId": "lvl2_track_hint",
+      "once": false
+    }
   ],
   "portals": [
     {
@@ -57,6 +194,7 @@
     {
       "id": "track-4-3d",
       "trackFactor": 4,
+      "rayAxis": "z",
       "speed": 7.5,
       "waypoints": [
         { "x": 42.0, "y": 7.0, "z": 0.5 },

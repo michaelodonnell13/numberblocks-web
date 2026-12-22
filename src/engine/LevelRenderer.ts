@@ -167,7 +167,8 @@ export class LevelRenderer {
       const state = tracks.find((t) => t.id === tv.id);
       if (!state) continue;
       const eligible =
-        selectedBlock !== null && canRideNumberTrack(selectedBlock, state.trackFactor, activeMode);
+        selectedBlock !== null &&
+        canRideNumberTrack(selectedBlock, state.trackFactor, activeMode, state.rayAxis);
       if (eligible !== tv.wasEligible) {
         tv.wasEligible = eligible;
         (tv.badgeSprite.material as THREE.SpriteMaterial).map = eligible ? tv.activeTex : tv.idleTex;
@@ -289,12 +290,14 @@ export class LevelRenderer {
             tile.position.set(tx + 0.5, ty + 0.5, tz + 0.5);
             tile.receiveShadow = true;
             tile.castShadow = true;
+            tile.userData.voxelCoord = { x: tx, y: ty, z: tz };
             this.root.add(tile);
 
             if (style === 'grass' && !world.isSolidTile(tx, ty + 1, tz)) {
               const cap = new THREE.Mesh(GRASS_CAP_GEO, checker ? grassTopLight : grassTopDark);
               cap.position.set(tx + 0.5, ty + 0.92, tz + 0.5);
               cap.receiveShadow = true;
+              cap.userData.voxelCoord = { x: tx, y: ty, z: tz };
               this.root.add(cap);
             }
           }
@@ -475,9 +478,14 @@ export class LevelRenderer {
     for (const t of level.numberTracks) {
       if (t.waypoints.length < 2) continue;
 
-      const points = t.waypoints.map((w) => new THREE.Vector3(w.x, w.y, w.z + 0.5));
-      const curve = new THREE.CatmullRomCurve3(points);
-      const tubeGeo = new THREE.TubeGeometry(curve, 40, 0.16, 12, false);
+      const rayCount = Math.max(1, Math.floor(t.trackFactor));
+      const rayAxis = t.rayAxis ?? 'y';
+      const baseSpacing = rayAxis === 'y' ? 0.36 : 0.55;
+      const maxSpan = rayAxis === 'y' ? 1.8 : 2.6;
+      const spacing = rayCount > 1 ? Math.min(baseSpacing, maxSpan / (rayCount - 1)) : 0;
+      const halfSpan = ((rayCount - 1) * spacing) * 0.5;
+      const tubeRadius = rayCount === 1 ? 0.14 : 0.075;
+
       const tubeMat = new THREE.MeshStandardMaterial({
         color: 0xfbbf24,
         emissive: 0xd97706,
@@ -485,19 +493,34 @@ export class LevelRenderer {
         roughness: 0.25,
         metalness: 0.2,
       });
-      const tube = new THREE.Mesh(tubeGeo, tubeMat);
-      this.root.add(tube);
 
       const tickMat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: 0xfef08a,
         emissiveIntensity: 0.4,
       });
-      for (let i = 1; i <= 7; i++) {
-        const pt = curve.getPoint(i / 8);
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), tickMat);
-        dot.position.copy(pt);
-        this.root.add(dot);
+      const dotGeo = new THREE.SphereGeometry(tubeRadius * 1.25, 10, 8);
+
+      // Render one distinct parallel glowing ray line per required ray along the track's orientation axis
+      for (let rayIdx = 0; rayIdx < rayCount; rayIdx++) {
+        const offset = rayIdx * spacing - halfSpan;
+        const ox = rayAxis === 'x' ? offset : 0;
+        const oy = rayAxis === 'y' ? offset : 0;
+        const oz = rayAxis === 'z' ? offset : 0;
+        const points = t.waypoints.map(
+          (w) => new THREE.Vector3(w.x + ox, w.y + oy, w.z + 0.5 + oz)
+        );
+        const curve = new THREE.CatmullRomCurve3(points);
+        const tubeGeo = new THREE.TubeGeometry(curve, 40, tubeRadius, 10, false);
+        const tube = new THREE.Mesh(tubeGeo, tubeMat);
+        this.root.add(tube);
+
+        for (let i = 1; i <= 5; i++) {
+          const pt = curve.getPoint(i / 6);
+          const dot = new THREE.Mesh(dotGeo, tickMat);
+          dot.position.copy(pt);
+          this.root.add(dot);
+        }
       }
 
       const activeTex = createFactorBadgeTexture(t.trackFactor, true);
@@ -508,7 +531,11 @@ export class LevelRenderer {
         depthTest: false,
       });
       const badgeSprite = new THREE.Sprite(badgeMat);
-      badgeSprite.position.set(t.waypoints[0].x, t.waypoints[0].y + 1.15, t.waypoints[0].z + 0.5);
+      badgeSprite.position.set(
+        t.waypoints[0].x,
+        t.waypoints[0].y + (rayAxis === 'y' ? halfSpan + 1.05 : 1.15),
+        t.waypoints[0].z + 0.5
+      );
       badgeSprite.scale.set(1.3, 1.3, 1);
       badgeSprite.renderOrder = 18;
       this.root.add(badgeSprite);

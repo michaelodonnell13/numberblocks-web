@@ -57,9 +57,10 @@ Every transformation checks world collision bounds *before* committing. If the n
 ### 4.5 Ray Ability & Number Tracks
 - **Acquisition:** A `Numberblock` in `RECTANGLE` form can collect a Ray pickup (or activate a Ray pad) to set `has_ray_ability = true`.
   - *Note:* Reconfiguring out of a rectangle form may temporarily disable the Ray until a rectangle form is resumed.
-- **Interaction:** Levels contain `NumberTrack` paths tagged with a target integer `track_factor: int` (e.g., `4`).
-- **Rule:** A Ray-enabled rectangular `Numberblock` can latch onto and fly/glide along a `NumberTrack` if its current **width OR height** matches `track_factor` (i.e., `dimensions.x == track_factor || dimensions.y == track_factor`).
-  - Example: With `track_factor = 4`, `4` (`4x1`), `8` (`4x2`), and `12` (`4x3`) can all ride the track; `12` arranged as `2x6` cannot until rearranged to `4x3` or `3x4`.
+- **Interaction:** Levels contain `NumberTrack` paths tagged with a target integer `track_factor: int` (e.g., `4`) and a `ray_axis` (`'y'` vertical height by default; `'x'` or `'z'` horizontal width in `MODE_3D`), rendered visually as `track_factor` parallel glowing ray lines oriented along that axis.
+- **Rule:** A Ray-enabled rectangular `Numberblock` can latch onto and fly/glide along a `NumberTrack` **only when its dimension along the track's orientation matches `track_factor`**:
+  - In `MODE_2D`: Always vertical height (`dimensions.y == track_factor`). Example: On a `4`-track, `4` (`1x4`), `8` (`2x4`), and `12` (`3x4`) can ride; `4` (`4x1`) or `12` (`4x3`) cannot until stood up to height `4`.
+  - In `MODE_3D`: Matches `dimensions[ray_axis] == track_factor` (e.g., vertical `'y'` tracks require height `4`, while horizontal `'z'` tracks require Z-width `4` such as `1x1x4` or `2x1x4`).
 
 ### 4.6 Magic Mirrors (Cloning)
 - Interactive level object (`MagicMirror`).

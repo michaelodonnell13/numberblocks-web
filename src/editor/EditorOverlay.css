@@ -1,0 +1,261 @@
+.editor-shell {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #f8fafc;
+  z-index: 40;
+}
+
+.editor-topbar {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(15, 23, 42, 0.92);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+  backdrop-filter: blur(8px);
+}
+
+.editor-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ed-btn {
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: #1e293b;
+  color: #f1f5f9;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.1s ease, border-color 0.1s ease;
+}
+
+.ed-btn:hover:not(:disabled) {
+  background: #334155;
+  border-color: #60a5fa;
+}
+
+.ed-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ed-btn.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.ed-btn-play {
+  background: linear-gradient(180deg, #22c55e, #16a34a);
+  border-color: #4ade80;
+  color: #ffffff;
+  padding: 6px 14px;
+}
+
+.ed-btn-play:hover {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+}
+
+.ed-btn-danger {
+  background: #7f1d1d;
+  border-color: #ef4444;
+  color: #fecaca;
+}
+
+.ed-btn-danger:hover {
+  background: #991b1b;
+}
+
+.ed-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #14532d;
+  color: #86efac;
+  border: 1px solid #22c55e;
+}
+
+.ed-pill.warn {
+  background: #78350f;
+  color: #fde68a;
+  border-color: #f59e0b;
+}
+
+.editor-middle {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  min-height: 0;
+  padding: 10px;
+  pointer-events: none;
+}
+
+.editor-sidebar-left {
+  pointer-events: auto;
+  width: 212px;
+  max-height: 100%;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  backdrop-filter: blur(8px);
+}
+
+.editor-sidebar-right {
+  pointer-events: auto;
+  width: 310px;
+  max-height: 100%;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  backdrop-filter: blur(8px);
+}
+
+.ed-section-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin: 0 0 4px;
+}
+
+.ed-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.ed-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.ed-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.ed-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ed-row > * {
+  flex: 1;
+}
+
+.ed-input,
+.ed-select,
+.ed-textarea {
+  width: 100%;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.ed-textarea {
+  min-height: 62px;
+  resize: vertical;
+}
+
+.ed-card {
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ed-hint {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+.ed-audio-tag {
+  font-family: monospace;
+  font-size: 11px;
+  color: #38bdf8;
+  background: rgba(2, 132, 199, 0.16);
+  padding: 3px 6px;
+  border-radius: 6px;
+  word-break: break-all;
+}
+
+.editor-statusbar {
+  pointer-events: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.88);
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+/* Floating Back-to-Editor pill shown only during Playtest launched from Editor */
+.playtest-return-pill {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid #38bdf8;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.3);
+}
+
+.playtest-return-pill:hover {
+  background: #0284c7;
+}

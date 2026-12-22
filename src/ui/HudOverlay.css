@@ -251,6 +251,16 @@
   box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.45), 0 7px 0 rgba(15, 23, 42, 0.22);
 }
 
+.hud-btn-talk {
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #1e293b;
+}
+
+.hud-btn-talk.pulse {
+  animation: hud-pulse 0.85s infinite ease-in-out;
+  box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.55), 0 7px 0 rgba(15, 23, 42, 0.22);
+}
+
 .hud-btn-split {
   background: linear-gradient(180deg, #fb923c, #ea580c);
 }
@@ -441,4 +451,170 @@
     width: 74px;
     height: 74px;
   }
+}
+
+/* Dialogue Overlay & Quick Banner */
+.dialogue-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 20px 20px 118px;
+  background: rgba(15, 23, 42, 0.22);
+  z-index: 50;
+}
+
+.dialogue-card {
+  width: min(680px, 94vw);
+  background: rgba(255, 255, 255, 0.97);
+  border: 5px solid #ffffff;
+  border-radius: 30px;
+  padding: 16px 18px;
+  box-shadow: 0 12px 0 rgba(15, 23, 42, 0.16), 0 18px 40px rgba(15, 23, 42, 0.24);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.dialogue-card.is-antagonist {
+  border-color: #f43f5e;
+  background: linear-gradient(180deg, #faf5ff, #ffffff);
+}
+
+.dialogue-avatar {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(15, 23, 42, 0.35);
+  box-shadow: inset 0 -4px 0 rgba(15, 23, 42, 0.2);
+}
+
+.avatar-antagonist {
+  background: linear-gradient(180deg, #6b21a8, #3b0764);
+}
+
+.avatar-signpost {
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+}
+
+.avatar-guide {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+}
+
+.avatar-env {
+  background: linear-gradient(180deg, #818cf8, #4f46e5);
+}
+
+.dialogue-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.dialogue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.dialogue-speaker-name {
+  font-size: 15px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0284c7;
+}
+
+.dialogue-card.is-antagonist .dialogue-speaker-name {
+  color: #be123c;
+}
+
+.dialogue-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.dialogue-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+
+.dialogue-dot.active {
+  background: #0284c7;
+  transform: scale(1.15);
+}
+
+.dialogue-text {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.dialogue-next-btn {
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.2);
+}
+
+.dialogue-next-btn:active {
+  transform: translateY(3px);
+}
+
+.dialogue-banner {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, 90vw);
+  background: rgba(255, 255, 255, 0.95);
+  border: 4px solid #fbbf24;
+  border-radius: 24px;
+  padding: 10px 16px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 48;
+}
+
+.dialogue-banner .dialogue-avatar {
+  width: 46px;
+  height: 46px;
+  font-size: 24px;
+  border-radius: 14px;
+}
+
+.dialogue-banner-body {
+  flex: 1;
+}
+
+.dialogue-banner-text {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1e293b;
 }

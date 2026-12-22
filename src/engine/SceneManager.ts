@@ -2,7 +2,12 @@ import * as THREE from 'three';
 import type { LevelMode } from '../core/blockTypes';
 import type { SimEvent, Simulation } from '../game/Simulation';
 import { LevelRenderer } from './LevelRenderer';
+import { NpcMesh } from './NpcMesh';
 import { NumberblockMesh } from './NumberblockMesh';
+
+export type RaycastHit =
+  | { kind: 'block'; id: string }
+  | { kind: 'npc'; id: string };
 
 const CAMERA_TRANSITION_DURATION = 0.9; // seconds for smooth 2D <-> 3D swing
 const DEFAULT_CAMERA_YAW = Math.atan2(5.5, 17.5);
@@ -23,8 +28,10 @@ export class SceneManager {
   private readonly container: HTMLElement;
   private readonly raycaster = new THREE.Raycaster();
   private readonly blockMeshes = new Map<string, NumberblockMesh>();
+  private readonly npcMeshes = new Map<string, NpcMesh>();
   private readonly sunLight: THREE.DirectionalLight;
   private levelRenderer: LevelRenderer | null = null;
+  private editorOverrideCamera: THREE.Camera | null = null;
 
   private camTarget = new THREE.Vector3(6, 5, 0.5);
   private viewHeight = 14.5;
@@ -83,7 +90,16 @@ export class SceneManager {
   }
 
   public get activeCamera(): THREE.Camera {
+    if (this.editorOverrideCamera) return this.editorOverrideCamera;
     return this.dimBlend <= 0.001 ? this.orthoCamera : this.perspectiveCamera;
+  }
+
+  public setEditorOverrideCamera(cam: THREE.Camera | null): void {
+    this.editorOverrideCamera = cam;
+  }
+
+  public getLevelRoot(): THREE.Group | null {
+    return this.levelRenderer ? this.levelRenderer.root : null;
   }
 
   /**
@@ -119,6 +135,18 @@ export class SceneManager {
       mesh.dispose();
     }
     this.blockMeshes.clear();
+
+    for (const npcMesh of this.npcMeshes.values()) {
+      this.scene.remove(npcMesh.root);
+      npcMesh.dispose();
+    }
+    this.npcMeshes.clear();
+
+    for (const npc of sim.npcs) {
+      const npcMesh = new NpcMesh(npc);
+      this.npcMeshes.set(npc.id, npcMesh);
+      this.scene.add(npcMesh.root);
+    }
 
     this.levelRenderer = new LevelRenderer(sim.level, sim.world);
     this.scene.add(this.levelRenderer.root);
@@ -187,6 +215,7 @@ export class SceneManager {
 
     const selected = sim.getSelectedBlock();
     const partner = sim.getCombinePartner();
+    const nearby = sim.getNearbyInteractable();
 
     for (const block of sim.blocks) {
       const nbMesh = this.blockMeshes.get(block.id);
@@ -194,7 +223,25 @@ export class SceneManager {
         const others = sim.blocks.filter((b) => b.id !== block.id && b.ridingTrackId === null);
         const surfaceY =
           sim.activeMode === 'MODE_3D' ? sim.world.findSurfaceBelow(block, others) : null;
-        nbMesh.update(block, dt, this.elapsed, partner?.id === block.id, sim.activeMode, surfaceY);
+        const isRecruitNearby =
+          nearby?.kind === 'recruitBlock' && nearby.block.id === block.id;
+        nbMesh.update(
+          block,
+          dt,
+          this.elapsed,
+          partner?.id === block.id,
+          sim.activeMode,
+          surfaceY,
+          isRecruitNearby
+        );
+      }
+    }
+
+    for (const npc of sim.npcs) {
+      const npcMesh = this.npcMeshes.get(npc.id);
+      if (npcMesh) {
+        const isNearby = nearby?.kind === 'npc' && nearby.npc.id === npc.id;
+        npcMesh.update(this.elapsed, isNearby);
       }
     }
 
@@ -212,8 +259,8 @@ export class SceneManager {
       );
     }
 
-    // Smooth camera follow + 2D <-> 3D transition
-    if (selected) {
+    // Smooth camera follow + 2D <-> 3D transition (paused when Editor camera has control)
+    if (selected && !this.editorOverrideCamera) {
       const desiredX = selected.position.x + selected.dimensions.x * 0.5 + 1.2;
       const desiredY = Math.max(4.6, selected.position.y + selected.dimensions.y * 0.45 + 1.2);
       const desiredZ = selected.position.z + selected.dimensions.z * 0.5;
@@ -267,7 +314,7 @@ export class SceneManager {
     this.renderer.render(this.scene, this.activeCamera);
   }
 
-  public raycastBlockId(clientX: number, clientY: number): string | null {
+  public raycastTarget(clientX: number, clientY: number): RaycastHit | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return null;
 
@@ -279,15 +326,27 @@ export class SceneManager {
     for (const nbMesh of this.blockMeshes.values()) {
       targets.push(nbMesh.root);
     }
+    for (const npcMesh of this.npcMeshes.values()) {
+      targets.push(npcMesh.root);
+    }
 
     const hits = this.raycaster.intersectObjects(targets, true);
     for (const hit of hits) {
-      const id = hit.object.userData?.blockId;
-      if (typeof id === 'string') {
-        return id;
+      const npcId = hit.object.userData?.npcId;
+      if (typeof npcId === 'string') {
+        return { kind: 'npc', id: npcId };
+      }
+      const blockId = hit.object.userData?.blockId;
+      if (typeof blockId === 'string') {
+        return { kind: 'block', id: blockId };
       }
     }
     return null;
+  }
+
+  public raycastBlockId(clientX: number, clientY: number): string | null {
+    const hit = this.raycastTarget(clientX, clientY);
+    return hit?.kind === 'block' ? hit.id : null;
   }
 
   private handleResize = (): void => {
@@ -315,6 +374,9 @@ export class SceneManager {
     window.removeEventListener('resize', this.handleResize);
     for (const mesh of this.blockMeshes.values()) {
       mesh.dispose();
+    }
+    for (const npcMesh of this.npcMeshes.values()) {
+      npcMesh.dispose();
     }
     this.renderer.dispose();
   }

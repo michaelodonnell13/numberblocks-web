@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { LevelMode, NumberblockState, Vec3i } from '../core/blockTypes';
 import { isRayActive } from '../core/rules';
 import { getBlockPalette } from '../core/shapeMath';
+import { SHARED_BUBBLE_HOT_TEX, SHARED_BUBBLE_IDLE_TEX } from './NpcMesh';
 
 const SHARED_CUBE_GEO = new RoundedBoxGeometry(0.95, 0.95, 0.95, 4, 0.13);
 const SHARED_TRIM_GEO = new RoundedBoxGeometry(0.99, 0.99, 0.91, 3, 0.12);
@@ -175,6 +176,9 @@ export class NumberblockMesh {
   private readonly landingShadowMat: THREE.MeshBasicMaterial;
   private readonly raySprite: THREE.Sprite;
   private readonly rayMat: THREE.SpriteMaterial;
+  private readonly recruitBubble: THREE.Sprite;
+  private readonly recruitBubbleMat: THREE.SpriteMaterial;
+  private wasRecruitNearby = false;
 
   private lastCellsKey = '';
   private tweenElapsed = RESHAPE_DURATION;
@@ -264,6 +268,20 @@ export class NumberblockMesh {
     this.raySprite.visible = false;
     this.bodyGroup.add(this.raySprite);
 
+    // Floating 💬 speech bubble shown above unrecruited Numberblocks until spoken to
+    this.recruitBubbleMat = new THREE.SpriteMaterial({
+      map: SHARED_BUBBLE_IDLE_TEX,
+      transparent: true,
+      depthTest: false,
+    });
+    this.materialsToDispose.push(this.recruitBubbleMat);
+    this.recruitBubble = new THREE.Sprite(this.recruitBubbleMat);
+    this.recruitBubble.scale.set(0.85, 0.85, 1);
+    this.recruitBubble.renderOrder = 23;
+    this.recruitBubble.visible = false;
+    this.recruitBubble.userData.blockId = state.id;
+    this.bodyGroup.add(this.recruitBubble);
+
     // Active selection glowing pedestal bar (visible in both MODE_2D and MODE_3D)
     const barGeo = new RoundedBoxGeometry(1.16, 0.14, 1.16, 3, 0.05);
     const barMat = new THREE.MeshBasicMaterial({
@@ -327,7 +345,8 @@ export class NumberblockMesh {
     time: number,
     isCombinePartner: boolean,
     activeMode: LevelMode,
-    surfaceBelowY: number | null
+    surfaceBelowY: number | null,
+    isRecruitNearby: boolean = false
   ): void {
     const key = this.cellsKey(state.occupiedCells);
     if (key !== this.lastCellsKey) {
@@ -422,6 +441,25 @@ export class NumberblockMesh {
       const pulse = 1 + Math.sin(time * 8) * 0.08;
       this.partnerBar.position.set(centerX, 0.06, centerZ);
       this.partnerBar.scale.set(scaleX * pulse, 1, scaleZ * pulse);
+    }
+
+    // Show floating 💬 bubble above unrecruited Numberblocks
+    this.recruitBubble.visible = !state.isRecruited;
+    if (!state.isRecruited) {
+      if (isRecruitNearby !== this.wasRecruitNearby) {
+        this.wasRecruitNearby = isRecruitNearby;
+        this.recruitBubbleMat.map = isRecruitNearby
+          ? SHARED_BUBBLE_HOT_TEX
+          : SHARED_BUBBLE_IDLE_TEX;
+        this.recruitBubbleMat.needsUpdate = true;
+      }
+      const bScale = isRecruitNearby ? 1.08 + Math.sin(time * 7) * 0.1 : 0.78;
+      this.recruitBubble.scale.set(bScale, bScale, 1);
+      this.recruitBubble.position.set(
+        centerX,
+        topY + 0.75 + (isRecruitNearby ? Math.abs(Math.sin(time * 5)) * 0.16 : 0),
+        centerZ + 0.25
+      );
     }
 
     // Projected 3D landing shadow on the ground/platform below

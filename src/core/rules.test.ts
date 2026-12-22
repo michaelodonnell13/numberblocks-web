@@ -55,58 +55,95 @@ describe('rules - Split pairs', () => {
 });
 
 describe('rules - Ray & NumberTrack matching', () => {
-  it('allows Ray-enabled RECTANGLE blocks whose width OR height matches trackFactor', () => {
-    // 4-track: 4x1, 1x4, 4x2, 2x4, 4x3, 3x4 qualify
+  it('requires height (y) to match trackFactor in MODE_2D and matches rayAxis in MODE_3D', () => {
+    // MODE_2D vertical 4-track: 1x4, 2x4, 3x4 qualify; 4x1 and 4x3 do NOT!
     expect(
       canRideNumberTrack(
-        { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 4, y: 1, z: 1 } },
-        4
+        { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 1, y: 4, z: 1 } },
+        4,
+        'MODE_2D',
+        'y'
       )
     ).toBe(true);
     expect(
       canRideNumberTrack(
         { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 2, y: 4, z: 1 } },
-        4
+        4,
+        'MODE_2D',
+        'y'
       )
     ).toBe(true);
     expect(
       canRideNumberTrack(
-        { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 4, y: 3, z: 1 } },
-        4
+        { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 3, y: 4, z: 1 } },
+        4,
+        'MODE_2D',
+        'y'
       )
     ).toBe(true);
 
-    // 12 as 2x6 cannot ride a 4-track
+    // 4x1 (width 4, height 1) and 4x3 (width 4, height 3) do NOT match vertical height 4!
     expect(
       canRideNumberTrack(
-        { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 2, y: 6, z: 1 } },
-        4
+        { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 4, y: 1, z: 1 } },
+        4,
+        'MODE_2D',
+        'y'
+      )
+    ).toBe(false);
+    expect(
+      canRideNumberTrack(
+        { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 4, y: 3, z: 1 } },
+        4,
+        'MODE_2D',
+        'y'
       )
     ).toBe(false);
 
     // Without Ray ability, cannot ride
     expect(
       canRideNumberTrack(
-        { hasRayAbility: false, shapeMode: 'RECTANGLE', dimensions: { x: 4, y: 1, z: 1 } },
-        4
+        { hasRayAbility: false, shapeMode: 'RECTANGLE', dimensions: { x: 1, y: 4, z: 1 } },
+        4,
+        'MODE_2D',
+        'y'
       )
     ).toBe(false);
 
-    // In MODE_3D, depth (dimensions.z) also qualifies
+    // In MODE_3D on a horizontal 'z' 4-track: Z-width 4 qualifies, height 4 or X-width 4 does NOT
     expect(
       canRideNumberTrack(
         { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 2, y: 1, z: 4 } },
         4,
-        'MODE_3D'
+        'MODE_3D',
+        'z'
       )
     ).toBe(true);
+    expect(
+      canRideNumberTrack(
+        { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 1, y: 4, z: 1 } },
+        4,
+        'MODE_3D',
+        'z'
+      )
+    ).toBe(false);
+    expect(
+      canRideNumberTrack(
+        { hasRayAbility: true, shapeMode: 'RECTANGLE', dimensions: { x: 4, y: 1, z: 1 } },
+        4,
+        'MODE_3D',
+        'z'
+      )
+    ).toBe(false);
 
     // Outside RECTANGLE mode, Ray is temporarily disabled
     expect(isRayActive({ hasRayAbility: true, shapeMode: 'STEP_SQUAD' })).toBe(false);
     expect(
       canRideNumberTrack(
         { hasRayAbility: true, shapeMode: 'STEP_SQUAD', dimensions: { x: 4, y: 4, z: 1 } },
-        4
+        4,
+        'MODE_2D',
+        'y'
       )
     ).toBe(false);
   });

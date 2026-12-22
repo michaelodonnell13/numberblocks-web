@@ -177,15 +177,15 @@ describe('Simulation - MagicMirror, Ray pickup & NumberTrack', () => {
     expect(sim.blocks).toHaveLength(2);
   });
 
-  it('collects Ray pickup and rides a 4-track when dimensions match 4', () => {
+  it('collects Ray pickup and rides a 4-track only when height matches 4 in MODE_2D', () => {
     const sim = new Simulation(
       makeTestLevel({
         solids: [
           { x: 0, y: 0, width: 10, height: 1 },
           { x: 18, y: 0, width: 10, height: 1 },
         ],
-        // 4 arranged as 4x1 (index 0)
-        blocks: [{ value: 4, x: 1, y: 1, arrangementIndex: 0 }],
+        // 4 arranged as 1x4 (index 2: [4x1, 2x2, 1x4]) so height === 4
+        blocks: [{ value: 4, x: 1, y: 1, arrangementIndex: 2 }],
         rayPickups: [{ id: 'ray1', position: { x: 5, y: 1, z: 0 } }],
         numberTracks: [
           {
@@ -226,8 +226,20 @@ describe('Simulation - Level 1 end-to-end playthrough', () => {
       throw new Error(`Could not reshape to ${w}x${h}`);
     };
 
-    // 1. Walk first 3 right to meet second 3 and combine into 6
+    // 1. Verify second 3-block is initially unrecruited (cannot switch or combine until recruited!)
+    expect(sim.getRecruitedCount()).toBe(1);
+    const secondThree = sim.blocks[1];
+    expect(secondThree.isRecruited).toBe(false);
+    expect(sim.selectBlock(secondThree.id)).toBe(false);
+
+    // Walk first 3 right to meet second 3, detect recruit interactable, recruit it, then combine into 6
     stepFrames(sim, 30, 1);
+    const nearby = sim.getNearbyInteractable();
+    expect(nearby?.kind).toBe('recruitBlock');
+    expect(sim.combineWithNearest()).toBeNull(); // still unrecruited!
+    expect(sim.recruitBlock(secondThree.id)).toBe(true);
+    expect(sim.getRecruitedCount()).toBe(2);
+
     const sixA = sim.combineWithNearest();
     expect(sixA).not.toBeNull();
     expect(sixA!.value).toBe(6);
@@ -265,14 +277,14 @@ describe('Simulation - Level 1 end-to-end playthrough', () => {
     const four = sim.getSelectedBlock()!;
     expect(four.value).toBe(4);
 
-    // 6. Jump 4 past 2 to collect Ray pickup (x=35), reshape to 4x1 (width === 4), and ride the 4-track
+    // 6. Jump 4 past 2 to collect Ray pickup (x=35), reshape to 1x4 (height === 4), and ride the vertical 4-track
     for (let i = 0; i < 90; i++) {
       sim.step({ moveX: 1, jumpPressed: i === 2, jumpHeld: false }, FIXED_DT);
       if (four.hasRayAbility) break;
     }
     expect(four.hasRayAbility).toBe(true);
 
-    reshapeTo(4, 1);
+    reshapeTo(1, 4);
     stepFrames(sim, 220, 1);
 
     // 7. Reached Goal Island & Goal Star!
@@ -282,8 +294,11 @@ describe('Simulation - Level 1 end-to-end playthrough', () => {
 });
 
 describe('Simulation - 2D Z-plane projection (Flatland collision rule)', () => {
-  it('blocks block 2 (z=2) on Level 2 from bypassing the stone wall (x=10, z=0) or entering the 3D-only 2x2 wooden hole (x=18) while in MODE_2D', () => {
+  it('blocks a block on z=2 from bypassing a stone wall on z=0 or entering a 3D-only 2x2 wooden hole while in MODE_2D', () => {
     const level02 = loadLevel('level02');
+    // Make block 2 recruited in this physics test fixture so we can directly test 2D collision on z=2
+    const twoSpawn = level02.blocks.find((b) => b.value === 2)!;
+    twoSpawn.recruitable = false;
     const sim = new Simulation(level02);
     expect(sim.activeMode).toBe('MODE_2D');
 
@@ -365,10 +380,15 @@ describe('Simulation - Level 2 end-to-end 2D-to-3D playthrough', () => {
     stepFrames(sim, 55, 1);
     expect(sim.activeMode).toBe('MODE_3D');
 
-    // Wait out 0.35s camera-swing freeze, walk +Z around the impassable wall (x=10, z=0) to meet 2 at (13, 1, 2)
+    // Wait out 0.35s camera-swing freeze, walk +Z around the impassable wall (x=10, z=0) to rescue & recruit 2 at (13, 1, 2)
     stepFrames(sim, 30, 0);
     stepFrames(sim, 20, 0, -1, 1); // move to z ~ 2
-    stepFrames(sim, 65, 1, -1, 0); // walk right around wall to meet 2-block
+    stepFrames(sim, 65, 1, -1, 0); // walk right around wall to meet unrecruited 2-block
+    const twoBlock = sim.blocks.find((b) => b.value === 2)!;
+    expect(twoBlock.isRecruited).toBe(false);
+    expect(sim.getNearbyInteractable()?.kind).toBe('recruitBlock');
+    expect(sim.recruitBlock(twoBlock.id)).toBe(true);
+
     const eight = sim.combineWithNearest();
     expect(eight).not.toBeNull();
     expect(eight!.value).toBe(8);

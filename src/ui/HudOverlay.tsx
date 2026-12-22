@@ -1,8 +1,11 @@
 import React from 'react';
 import type { LevelMode, ShapeMode, Vec3i } from '../core/blockTypes';
+import type { DialogueLine } from '../core/dialogueTypes';
 import { FIXED_JUMP_HEIGHT, getSplitPairs } from '../core/rules';
 import { getBlockPalette, isTriangularNumber } from '../core/shapeMath';
 import { LEVEL_IDS, type LevelId } from '../engine/LevelLoader';
+import type { ActiveBlockingDialogue } from '../game/DialogueManager';
+import { DialogueBox } from './DialogueBox';
 import './HudOverlay.css';
 
 export interface HudSnapshot {
@@ -14,8 +17,11 @@ export interface HudSnapshot {
   selectedShapeMode: ShapeMode;
   hasRayAbility: boolean;
   isRayActive: boolean;
-  blockCount: number;
+  recruitedCount: number;
   canCombine: boolean;
+  canInteract: boolean;
+  blockingDialogue: ActiveBlockingDialogue | null;
+  bannerDialogue: DialogueLine | null;
   splitMenuOpen: boolean;
   muted: boolean;
   goalReached: boolean;
@@ -29,6 +35,8 @@ export interface HudActions {
   onRotateCameraRight: () => void;
   onToggleStepSquad: () => void;
   onCombine: () => void;
+  onInteract: () => void;
+  onAdvanceDialogue: () => void;
   onToggleSplitMenu: () => void;
   onChooseSplit: (left: number, right: number) => void;
   onCloseSplitMenu: () => void;
@@ -279,11 +287,26 @@ export const HudOverlay: React.FC<{ state: HudSnapshot; actions: HudActions }> =
             </>
           )}
 
+          {/* Talk / Recruit nearby NPC or inactive Numberblock (V / Enter) */}
+          {state.canInteract && (
+            <button
+              type="button"
+              className="hud-btn hud-btn-talk pulse"
+              onClick={actions.onInteract}
+              aria-label="Talk"
+            >
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-11 9H7V9h2v2zm4 0h-2V9h2v2zm4 0h-2V9h2v2z" />
+              </svg>
+              <span className="key-hint">V</span>
+            </button>
+          )}
+
           {/* Switch Block */}
           <button
             type="button"
             className="hud-btn hud-btn-switch"
-            disabled={state.blockCount <= 1}
+            disabled={state.recruitedCount <= 1}
             onClick={actions.onCycleSelection}
             aria-label="Switch block"
           >
@@ -383,6 +406,13 @@ export const HudOverlay: React.FC<{ state: HudSnapshot; actions: HudActions }> =
           </button>
         </div>
       </div>
+
+      {/* Dialogue Overlay & Quick Banner */}
+      <DialogueBox
+        blocking={state.blockingDialogue}
+        banner={state.bannerDialogue}
+        onAdvance={actions.onAdvanceDialogue}
+      />
 
       {/* Visual Split Pair Picker */}
       {state.splitMenuOpen && splitPairs.length > 0 && (

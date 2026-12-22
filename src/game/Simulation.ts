@@ -11,6 +11,7 @@ import type {
   Vec3f,
   Vec3i,
 } from '../core/blockTypes';
+import type { NpcState } from '../core/dialogueTypes';
 import {
   COYOTE_TIME,
   FIXED_DT,
@@ -49,8 +50,13 @@ export interface SimInput {
   jumpHeld: boolean;
 }
 
+export type InteractTarget =
+  | { kind: 'npc'; npc: NpcState }
+  | { kind: 'recruitBlock'; block: NumberblockState };
+
 export type SimEvent =
   | { type: 'select'; blockId: string }
+  | { type: 'blockRecruited'; blockId: string; value: number }
   | { type: 'jump'; blockId: string; height: number }
   | { type: 'land'; blockId: string }
   | { type: 'reshape'; blockId: string; shapeMode: ShapeMode }
@@ -73,6 +79,7 @@ export class Simulation {
   public readonly world: WorldGrid;
 
   public blocks: NumberblockState[] = [];
+  public npcs: NpcState[] = [];
   public mirrors: MagicMirrorState[] = [];
   public portals: DimensionPortalState[] = [];
   public rayPickups: RayPickupState[] = [];
@@ -103,8 +110,12 @@ export class Simulation {
     this.transitionFreezeTimer = 0;
     this.events = [];
 
-    this.blocks = this.level.blocks.map((spawn, idx) =>
-      this.createBlockState(
+    let selectedAssigned = false;
+    this.blocks = this.level.blocks.map((spawn) => {
+      const isRecruited = !(spawn.recruitable ?? false);
+      const shouldSelect = isRecruited && !selectedAssigned;
+      if (shouldSelect) selectedAssigned = true;
+      return this.createBlockState(
         spawn.value,
         { x: spawn.x, y: spawn.y, z: spawn.z ?? 0 },
         {
@@ -112,10 +123,23 @@ export class Simulation {
           arrangementIndex: spawn.arrangementIndex,
           facing: spawn.facing ?? 1,
           hasRayAbility: spawn.hasRayAbility ?? false,
-          isSelected: idx === 0,
+          isSelected: shouldSelect,
+          isRecruited,
+          recruitDialogueId: spawn.recruitDialogueId ?? null,
         }
-      )
-    );
+      );
+    });
+
+    this.npcs = (this.level.npcs ?? []).map((n) => ({
+      id: n.id,
+      visual: n.visual,
+      name: n.name,
+      value: n.value,
+      position: { ...n.position },
+      facing: n.facing ?? -1,
+      solid: n.solid ?? false,
+      dialogueId: n.dialogueId,
+    }));
 
     this.mirrors = this.level.mirrors.map((m) => ({
       id: m.id,
@@ -143,6 +167,7 @@ export class Simulation {
     this.numberTracks = this.level.numberTracks.map((t) => ({
       id: t.id,
       trackFactor: t.trackFactor,
+      rayAxis: t.rayAxis ?? 'y',
       waypoints: t.waypoints.map((w) => ({ ...w })),
       speed: t.speed ?? 6.5,
       totalLength: computePolylineLength(t.waypoints),
@@ -157,7 +182,15 @@ export class Simulation {
   }
 
   public getSelectedBlock(): NumberblockState | null {
-    return this.blocks.find((b) => b.isSelected) ?? this.blocks[0] ?? null;
+    return (
+      this.blocks.find((b) => b.isSelected && b.isRecruited) ??
+      this.blocks.find((b) => b.isRecruited) ??
+      null
+    );
+  }
+
+  public getRecruitedCount(): number {
+    return this.blocks.filter((b) => b.isRecruited).length;
   }
 
   public getCombinePartner(): NumberblockState | null {
@@ -167,12 +200,12 @@ export class Simulation {
     let closest: NumberblockState | null = null;
     let bestDist = Infinity;
     for (const other of this.blocks) {
-      if (other.id === selected.id || other.ridingTrackId !== null) continue;
+      if (other.id === selected.id || !other.isRecruited || other.ridingTrackId !== null) continue;
       if (areBlocksAdjacent(selected, other, 0.55, this.activeMode)) {
         const d = Math.hypot(
           other.position.x - selected.position.x,
           other.position.y - selected.position.y,
-          other.position.z - selected.position.z
+          this.activeMode === 'MODE_3D' ? other.position.z - selected.position.z : 0
         );
         if (d < bestDist) {
           bestDist = d;
@@ -185,7 +218,7 @@ export class Simulation {
 
   public selectBlock(blockId: string): boolean {
     const target = this.blocks.find((b) => b.id === blockId);
-    if (!target) return false;
+    if (!target || !target.isRecruited) return false;
     for (const b of this.blocks) {
       b.isSelected = b.id === blockId;
     }
@@ -194,12 +227,70 @@ export class Simulation {
   }
 
   public cycleSelection(): NumberblockState | null {
-    if (this.blocks.length <= 1) return this.getSelectedBlock();
-    const idx = this.blocks.findIndex((b) => b.isSelected);
-    const nextIdx = (idx + 1) % this.blocks.length;
-    const next = this.blocks[nextIdx];
+    const recruited = this.blocks.filter((b) => b.isRecruited);
+    if (recruited.length <= 1) return this.getSelectedBlock();
+    const idx = recruited.findIndex((b) => b.isSelected);
+    const nextIdx = (idx + 1) % recruited.length;
+    const next = recruited[nextIdx];
     this.selectBlock(next.id);
     return next;
+  }
+
+  /**
+   * Recruits an inactive Numberblock so the player can switch to, control, and combine with it.
+   */
+  public recruitBlock(blockId: string): boolean {
+    const target = this.blocks.find((b) => b.id === blockId);
+    if (!target || target.isRecruited) return false;
+    target.isRecruited = true;
+    this.events.push({ type: 'blockRecruited', blockId: target.id, value: target.value });
+    return true;
+  }
+
+  /**
+   * Finds the closest nearby NPC or unrecruited Numberblock within talking range.
+   */
+  public getNearbyInteractable(maxDist: number = 2.45): InteractTarget | null {
+    const selected = this.getSelectedBlock();
+    if (!selected || selected.ridingTrackId !== null) return null;
+
+    const sx = selected.position.x + selected.dimensions.x * 0.5;
+    const sy = selected.position.y + selected.dimensions.y * 0.5;
+    const sz = selected.position.z + selected.dimensions.z * 0.5;
+
+    let best: InteractTarget | null = null;
+    let bestDist = maxDist;
+
+    for (const npc of this.npcs) {
+      const nx = npc.position.x + 0.5;
+      const ny = npc.position.y + 1.0;
+      const nz = npc.position.z + 0.5;
+      const dist =
+        this.activeMode === 'MODE_2D'
+          ? Math.hypot(nx - sx, ny - sy)
+          : Math.hypot(nx - sx, ny - sy, nz - sz);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = { kind: 'npc', npc };
+      }
+    }
+
+    for (const block of this.blocks) {
+      if (block.isRecruited || block.id === selected.id) continue;
+      const bx = block.position.x + block.dimensions.x * 0.5;
+      const by = block.position.y + block.dimensions.y * 0.5;
+      const bz = block.position.z + block.dimensions.z * 0.5;
+      const dist =
+        this.activeMode === 'MODE_2D'
+          ? Math.hypot(bx - sx, by - sy)
+          : Math.hypot(bx - sx, by - sy, bz - sz);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = { kind: 'recruitBlock', block };
+      }
+    }
+
+    return best;
   }
 
   /**
@@ -1151,7 +1242,7 @@ export class Simulation {
 
       if (!nearX || !nearY || !nearZ) continue;
 
-      if (canRideNumberTrack(block, track.trackFactor, this.activeMode)) {
+      if (canRideNumberTrack(block, track.trackFactor, this.activeMode, track.rayAxis)) {
         block.ridingTrackId = track.id;
         block.trackDistance = 0;
         block.velocity = { x: 0, y: 0, z: 0 };
@@ -1225,6 +1316,8 @@ export class Simulation {
       facing: Facing;
       hasRayAbility: boolean;
       isSelected: boolean;
+      isRecruited?: boolean;
+      recruitDialogueId?: string | null;
       customCells?: Vec3i[];
     }
   ): NumberblockState {
@@ -1271,6 +1364,8 @@ export class Simulation {
       dimensions: dims,
       hasRayAbility: options.hasRayAbility,
       isSelected: options.isSelected,
+      isRecruited: options.isRecruited ?? true,
+      recruitDialogueId: options.recruitDialogueId ?? null,
       position: { ...position },
       velocity: { x: 0, y: 0, z: 0 },
       isGrounded: this.world.overlapsSolids(

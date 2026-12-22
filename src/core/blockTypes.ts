@@ -1,3 +1,5 @@
+import type { DialogueScript, DialogueTriggerConfig, NpcConfig } from './dialogueTypes';
+
 export interface Vec3i {
   x: number;
   y: number;
@@ -26,6 +28,9 @@ export interface NumberblockState {
   dimensions: Vec3i;
   hasRayAbility: boolean;
   isSelected: boolean;
+  /** False for unrecruited Numberblocks until the player speaks to and recruits them. */
+  isRecruited: boolean;
+  recruitDialogueId: string | null;
   position: Vec3f;
   velocity: Vec3f;
   isGrounded: boolean;
@@ -79,9 +84,13 @@ export interface RayPickupState {
   collected: boolean;
 }
 
+export type RayAxis = 'x' | 'y' | 'z';
+
 export interface NumberTrackConfig {
   id: string;
   trackFactor: number;
+  /** Orientation axis along which the parallel ray lines are laid out (default 'y' = vertical height). */
+  rayAxis?: RayAxis;
   waypoints: Vec3f[];
   speed?: number;
 }
@@ -89,6 +98,7 @@ export interface NumberTrackConfig {
 export interface NumberTrackState {
   id: string;
   trackFactor: number;
+  rayAxis: RayAxis;
   waypoints: Vec3f[];
   speed: number;
   totalLength: number;
@@ -119,6 +129,10 @@ export interface LevelBlockSpawn {
   arrangementIndex?: number;
   facing?: Facing;
   hasRayAbility?: boolean;
+  /** When true, spawns inactive until the player talks to and recruits this block. */
+  recruitable?: boolean;
+  /** Dialogue script ID played when talking to recruit this block. */
+  recruitDialogueId?: string;
 }
 
 export interface LevelBounds {
@@ -139,6 +153,9 @@ export interface LevelDefinition {
   blocks: LevelBlockSpawn[];
   mirrors: MagicMirrorConfig[];
   portals?: DimensionPortalConfig[];
+  npcs?: NpcConfig[];
+  dialogues?: DialogueScript[];
+  triggers?: DialogueTriggerConfig[];
   rayPickups: RayPickupConfig[];
   numberTracks: NumberTrackConfig[];
   goal: GoalConfig;

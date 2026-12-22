@@ -136,4 +136,19 @@ export class SoundFX {
       this.tone(n, n, i === fanfare.length - 1 ? 0.55 : 0.18, 'triangle', 0.16, delays[i])
     );
   }
+
+  public playRecruit(): void {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => this.tone(n, n * 1.02, 0.16, 'triangle', 0.14, i * 0.065));
+  }
+
+  public playVoiceBlip(mischievous: boolean = false): void {
+    if (mischievous) {
+      this.tone(240, 195, 0.09, 'sawtooth', 0.06, 0);
+      this.tone(285, 220, 0.09, 'triangle', 0.08, 0.07);
+    } else {
+      this.tone(540, 640, 0.07, 'sine', 0.09, 0);
+      this.tone(660, 740, 0.07, 'triangle', 0.07, 0.055);
+    }
+  }
 }
