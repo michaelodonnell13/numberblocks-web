@@ -129,7 +129,14 @@ function buildHudSnapshot(): HudSnapshot {
     hasRayAbility: selected?.hasRayAbility ?? false,
     isRayActive: selected ? isRayActive(selected) : false,
     recruitedCount: sim.getRecruitedCount(),
-    canCombine: sim.getCombinePartner() !== null,
+    allowedActions: {
+      combine: sim.isActionAllowed('combine'),
+      split: sim.isActionAllowed('split'),
+      rearrange: sim.isActionAllowed('rearrange'),
+      stepSquad: sim.isActionAllowed('stepSquad'),
+      irregular: sim.isActionAllowed('irregular'),
+    },
+    canCombine: sim.isActionAllowed('combine') && sim.getCombinePartner() !== null,
     canInteract: !dialogueManager.isBlockingActive() && sim.getNearbyInteractable() !== null,
     blockingDialogue: dialogueManager.getBlockingView(),
     bannerDialogue: dialogueManager.getBannerLine(),
@@ -165,7 +172,17 @@ function handleEvents(events: SimEvent[]): void {
         break;
       case 'bonk':
       case 'trackMismatch':
+      case 'switchMismatch':
         sfx.playBonk();
+        break;
+      case 'switchPressed':
+        sfx.playSwitchPress();
+        break;
+      case 'gateOpened':
+        sfx.playGateOpen();
+        break;
+      case 'gateClosed':
+        sfx.playGateClose();
         break;
       case 'combine':
         sfx.playCombine(ev.value);
@@ -252,6 +269,7 @@ const input = new InputController(sceneManager.renderer.domElement, {
     sim.combineWithNearest();
   },
   onToggleSplitMenu: () => {
+    if (!sim.isActionAllowed('split')) return;
     const selected = sim.getSelectedBlock();
     if (!selected || selected.value < 2 || selected.ridingTrackId !== null) return;
     splitMenuOpen = !splitMenuOpen;
@@ -333,7 +351,7 @@ const hudActions: HudActions = {
     renderUi(true);
   },
   onToggleSplitMenu: () => {
-    if (dialogueManager.isBlockingActive()) return;
+    if (dialogueManager.isBlockingActive() || !sim.isActionAllowed('split')) return;
     const selected = sim.getSelectedBlock();
     if (!selected || selected.value < 2 || selected.ridingTrackId !== null) return;
     splitMenuOpen = !splitMenuOpen;

@@ -246,12 +246,19 @@ export class SceneManager {
     }
 
     if (this.levelRenderer) {
+      for (const ev of events) {
+        if (ev.type === 'switchMismatch') {
+          this.levelRenderer.triggerSwitchWiggle(ev.switchId);
+        }
+      }
       this.levelRenderer.update(
         this.elapsed,
         dt,
         sim.activeMode,
         sim.mirrors,
         sim.portals,
+        sim.switches,
+        sim.gates,
         sim.rayPickups,
         sim.numberTracks,
         selected,

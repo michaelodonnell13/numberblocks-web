@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import type { LevelDefinition, RayAxis, TileStyle, Vec3i } from '../core/blockTypes';
 import type { NpcVisualKind, SpeakerKind, SpeakerMood } from '../core/dialogueTypes';
+import type { LevelId } from '../engine/LevelLoader';
 import { VoicePlayer } from '../engine/VoicePlayer';
 import {
   createBlankLevel,
@@ -15,7 +16,7 @@ export interface EditorOverlayProps {
   state: EditorState;
   hoverCell: Vec3i | null;
   onRefresh: () => void;
-  onLoadBuiltIn: (levelId: 'level01' | 'level02') => void;
+  onLoadBuiltIn: (levelId: LevelId) => void;
   onPlaytest: () => void;
   onPreviewDialogue: (scriptId: string) => void;
   onCloseEditor: () => void;
@@ -942,6 +943,12 @@ export const EditorOverlay: React.FC<EditorOverlayProps> = ({
           </button>
           <button type="button" className="ed-btn" onClick={() => onLoadBuiltIn('level02')}>
             Load L2
+          </button>
+          <button type="button" className="ed-btn" onClick={() => onLoadBuiltIn('demo01')}>
+            Demo 1
+          </button>
+          <button type="button" className="ed-btn" onClick={() => onLoadBuiltIn('demo02')}>
+            Demo 2
           </button>
           <button
             type="button"

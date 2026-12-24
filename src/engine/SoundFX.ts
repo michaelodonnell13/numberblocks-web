@@ -151,4 +151,17 @@ export class SoundFX {
       this.tone(660, 740, 0.07, 'triangle', 0.07, 0.055);
     }
   }
+
+  public playSwitchPress(): void {
+    this.tone(520, 780, 0.11, 'triangle', 0.14);
+  }
+
+  public playGateOpen(): void {
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((n, i) => this.tone(n, n, 0.16, 'triangle', 0.14, i * 0.055));
+  }
+
+  public playGateClose(): void {
+    this.tone(420, 260, 0.14, 'triangle', 0.1);
+  }
 }

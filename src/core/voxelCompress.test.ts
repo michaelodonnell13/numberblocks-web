@@ -9,7 +9,7 @@ import {
 
 describe('voxelCompress', () => {
   it('round-trips 2D and 3D level solids without losing or adding a single voxel', () => {
-    for (const id of ['level01', 'level02']) {
+    for (const id of ['level01', 'level02', 'demo01', 'demo02']) {
       const level = loadLevel(id);
       const originalVoxels = expandTileRectsToVoxels(level.solids);
       const compressed = compressVoxelsToTileRects(originalVoxels);
@@ -38,6 +38,8 @@ describe('voxelCompress', () => {
   it('validates built-in levels cleanly and flags missing scripts or duplicate line IDs', () => {
     expect(validateLevel(loadLevel('level01'))).toEqual([]);
     expect(validateLevel(loadLevel('level02'))).toEqual([]);
+    expect(validateLevel(loadLevel('demo01'))).toEqual([]);
+    expect(validateLevel(loadLevel('demo02'))).toEqual([]);
 
     const broken = loadLevel('level01');
     broken.blocks = [{ value: 3, x: 2, y: 1, recruitable: true }];

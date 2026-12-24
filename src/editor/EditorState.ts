@@ -1,5 +1,6 @@
 import type {
   DimensionPortalConfig,
+  GateConfig,
   LevelBlockSpawn,
   LevelBounds,
   LevelDefinition,
@@ -8,7 +9,9 @@ import type {
   NumberTrackConfig,
   RayAxis,
   RayPickupConfig,
+  SwitchConfig,
   TileStyle,
+  UnlockableAction,
   Vec3i,
 } from '../core/blockTypes';
 import type {
@@ -100,6 +103,9 @@ export class EditorState {
   public npcs: NpcConfig[] = [];
   public mirrors: MagicMirrorConfig[] = [];
   public portals: DimensionPortalConfig[] = [];
+  public switches: SwitchConfig[] = [];
+  public gates: GateConfig[] = [];
+  public allowedActions?: UnlockableAction[];
   public rayPickups: RayPickupConfig[] = [];
   public numberTracks: NumberTrackConfig[] = [];
   public goal: { position: Vec3i } = { position: { x: 12, y: 1, z: 0 } };
@@ -151,6 +157,9 @@ export class EditorState {
     this.npcs = structuredClone(level.npcs ?? []);
     this.mirrors = structuredClone(level.mirrors ?? []);
     this.portals = structuredClone(level.portals ?? []);
+    this.switches = structuredClone(level.switches ?? []);
+    this.gates = structuredClone(level.gates ?? []);
+    this.allowedActions = level.allowedActions ? [...level.allowedActions] : undefined;
     this.rayPickups = structuredClone(level.rayPickups ?? []);
     this.numberTracks = structuredClone(level.numberTracks ?? []);
     this.goal = structuredClone(level.goal);
@@ -586,6 +595,7 @@ export class EditorState {
       id: this.id,
       name: this.name,
       mode: this.mode,
+      ...(this.allowedActions !== undefined ? { allowedActions: [...this.allowedActions] } : {}),
       bounds: hasDepth
         ? { minX, maxX, minY, maxY, minZ, maxZ }
         : { minX, maxX, minY, maxY },
@@ -595,6 +605,8 @@ export class EditorState {
       ...(this.dialogues.length > 0 ? { dialogues: structuredClone(this.dialogues) } : {}),
       ...(this.triggers.length > 0 ? { triggers: structuredClone(this.triggers) } : {}),
       ...(this.portals.length > 0 ? { portals: structuredClone(this.portals) } : {}),
+      ...(this.switches.length > 0 ? { switches: structuredClone(this.switches) } : {}),
+      ...(this.gates.length > 0 ? { gates: structuredClone(this.gates) } : {}),
       mirrors: structuredClone(this.mirrors),
       rayPickups: structuredClone(this.rayPickups),
       numberTracks: structuredClone(this.numberTracks),
@@ -649,6 +661,9 @@ export class EditorState {
     this.npcs = parsed.npcs ?? [];
     this.mirrors = parsed.mirrors ?? [];
     this.portals = parsed.portals ?? [];
+    this.switches = parsed.switches ?? [];
+    this.gates = parsed.gates ?? [];
+    this.allowedActions = parsed.allowedActions ? [...parsed.allowedActions] : undefined;
     this.rayPickups = parsed.rayPickups ?? [];
     this.numberTracks = parsed.numberTracks ?? [];
     this.goal = parsed.goal;

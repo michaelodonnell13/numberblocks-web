@@ -1,6 +1,7 @@
 import type {
   DimensionPortalState,
   Facing,
+  GateState,
   LevelDefinition,
   LevelMode,
   MagicMirrorState,
@@ -8,6 +9,8 @@ import type {
   NumberblockState,
   RayPickupState,
   ShapeMode,
+  SwitchState,
+  UnlockableAction,
   Vec3f,
   Vec3i,
 } from '../core/blockTypes';
@@ -70,6 +73,11 @@ export type SimEvent =
   | { type: 'trackStart'; blockId: string; trackId: string }
   | { type: 'trackEnd'; blockId: string; trackId: string }
   | { type: 'trackMismatch'; blockId: string; trackId: string; requiredFactor: number }
+  | { type: 'switchPressed'; switchId: string }
+  | { type: 'switchReleased'; switchId: string }
+  | { type: 'switchMismatch'; blockId: string; switchId: string; requiredValue?: number }
+  | { type: 'gateOpened'; gateId: string }
+  | { type: 'gateClosed'; gateId: string }
   | { type: 'respawn'; blockId: string }
   | { type: 'goalReached'; blockId: string };
 
@@ -82,12 +90,15 @@ export class Simulation {
   public npcs: NpcState[] = [];
   public mirrors: MagicMirrorState[] = [];
   public portals: DimensionPortalState[] = [];
+  public switches: SwitchState[] = [];
+  public gates: GateState[] = [];
   public rayPickups: RayPickupState[] = [];
   public numberTracks: NumberTrackState[] = [];
   public goalReached = false;
 
   private nextBlockCounter = 1;
   private trackMismatchCooldown = 0;
+  private switchMismatchCooldown = 0;
   private transitionFreezeTimer = 0;
   private events: SimEvent[] = [];
 
@@ -102,11 +113,17 @@ export class Simulation {
     return this.activeMode;
   }
 
+  public isActionAllowed(action: UnlockableAction): boolean {
+    if (!this.level.allowedActions) return true;
+    return this.level.allowedActions.includes(action);
+  }
+
   public reset(): void {
     this.activeMode = this.level.mode;
     this.nextBlockCounter = 1;
     this.goalReached = false;
     this.trackMismatchCooldown = 0;
+    this.switchMismatchCooldown = 0;
     this.transitionFreezeTimer = 0;
     this.events = [];
 
@@ -157,6 +174,30 @@ export class Simulation {
       cooldown: 0,
       awaitingExit: false,
     }));
+
+    this.switches = (this.level.switches ?? []).map((s) => ({
+      id: s.id,
+      position: { ...s.position },
+      requiredValue: s.requiredValue,
+      requiredDimensions: s.requiredDimensions ? { ...s.requiredDimensions } : undefined,
+      stayPressed: s.stayPressed ?? false,
+      color: s.color ?? 0xf97316,
+      isPressed: false,
+      wasPressed: false,
+    }));
+
+    this.gates = (this.level.gates ?? []).map((g) => ({
+      id: g.id,
+      position: { ...g.position },
+      width: g.width ?? 1,
+      height: g.height,
+      depth: g.depth ?? 1,
+      requiredSwitchIds: [...g.requiredSwitchIds],
+      stayOpen: g.stayOpen ?? false,
+      color: g.color ?? 0xf59e0b,
+      isOpen: false,
+    }));
+    this.syncGateSolids();
 
     this.rayPickups = this.level.rayPickups.map((p) => ({
       id: p.id,
@@ -297,6 +338,7 @@ export class Simulation {
    * Cycles the selected block through all valid rectangular/cuboid factor arrangements (`R`).
    */
   public cycleRectangle(): boolean {
+    if (!this.isActionAllowed('rearrange')) return false;
     const block = this.getSelectedBlock();
     if (!block || block.ridingTrackId !== null) return false;
 
@@ -366,6 +408,7 @@ export class Simulation {
    * - In MODE_3D: cycles through all 4 compass staircase directions (+X, +Z, -X, -Z).
    */
   public toggleStepSquad(): boolean {
+    if (!this.isActionAllowed('stepSquad')) return false;
     const block = this.getSelectedBlock();
     if (!block || block.ridingTrackId !== null) return false;
     if (!isTriangularNumber(block.value)) {
@@ -417,6 +460,7 @@ export class Simulation {
    * Cycles through valid connected irregular polyomino presets (`F`).
    */
   public cycleIrregular(): boolean {
+    if (!this.isActionAllowed('irregular')) return false;
     const block = this.getSelectedBlock();
     if (!block || block.ridingTrackId !== null) return false;
 
@@ -452,6 +496,7 @@ export class Simulation {
    * Combines the selected Numberblock with the nearest adjacent Numberblock (`C`).
    */
   public combineWithNearest(): NumberblockState | null {
+    if (!this.isActionAllowed('combine')) return null;
     const selected = this.getSelectedBlock();
     const partner = this.getCombinePartner();
     if (!selected || !partner) return null;
@@ -515,6 +560,7 @@ export class Simulation {
     leftValue: number,
     rightValue: number
   ): [NumberblockState, NumberblockState] | null {
+    if (!this.isActionAllowed('split')) return null;
     const selected = this.getSelectedBlock();
     if (!selected || selected.ridingTrackId !== null) return null;
     if (leftValue < 1 || rightValue < 1 || leftValue + rightValue !== selected.value) {
@@ -579,6 +625,9 @@ export class Simulation {
     if (this.trackMismatchCooldown > 0) {
       this.trackMismatchCooldown = Math.max(0, this.trackMismatchCooldown - dt);
     }
+    if (this.switchMismatchCooldown > 0) {
+      this.switchMismatchCooldown = Math.max(0, this.switchMismatchCooldown - dt);
+    }
     if (this.transitionFreezeTimer > 0) {
       this.transitionFreezeTimer = Math.max(0, this.transitionFreezeTimer - dt);
     }
@@ -610,6 +659,7 @@ export class Simulation {
       this.checkNumberTracks(selected, effectiveInput.moveX, effectiveInput.moveZ ?? 0);
     }
 
+    this.updateSwitchesAndGates();
     this.checkGoal();
   }
 
@@ -1266,6 +1316,81 @@ export class Simulation {
         });
       }
     }
+  }
+
+  private updateSwitchesAndGates(): void {
+    if (this.switches.length === 0 && this.gates.length === 0) return;
+
+    for (const sw of this.switches) {
+      let pressedNow = false;
+      for (const block of this.blocks) {
+        if (block.ridingTrackId !== null) continue;
+        // Must have feet close to the switch's floor level and overlap horizontally
+        if (Math.abs(block.position.y - sw.position.y) > 0.35) continue;
+        if (!this.blockOverlapsCell(block, sw.position, 0.12)) continue;
+
+        const valueOk = sw.requiredValue === undefined || block.value >= sw.requiredValue;
+        const dimsOk =
+          sw.requiredDimensions === undefined ||
+          (block.dimensions.x === sw.requiredDimensions.x &&
+            block.dimensions.y === sw.requiredDimensions.y &&
+            block.dimensions.z === sw.requiredDimensions.z);
+
+        if (valueOk && dimsOk) {
+          pressedNow = true;
+          break;
+        } else if (block.isSelected && this.switchMismatchCooldown <= 0) {
+          this.switchMismatchCooldown = 1.4;
+          this.events.push({
+            type: 'switchMismatch',
+            blockId: block.id,
+            switchId: sw.id,
+            requiredValue: sw.requiredValue,
+          });
+        }
+      }
+
+      sw.isPressed = sw.stayPressed ? sw.isPressed || pressedNow : pressedNow;
+      if (sw.isPressed && !sw.wasPressed) {
+        this.events.push({ type: 'switchPressed', switchId: sw.id });
+      } else if (!sw.isPressed && sw.wasPressed) {
+        this.events.push({ type: 'switchReleased', switchId: sw.id });
+      }
+      sw.wasPressed = sw.isPressed;
+    }
+
+    let gatesChanged = false;
+    for (const gate of this.gates) {
+      const allPressed =
+        gate.requiredSwitchIds.length > 0 &&
+        gate.requiredSwitchIds.every(
+          (swId) => this.switches.find((s) => s.id === swId)?.isPressed === true
+        );
+      const nextOpen = gate.stayOpen ? gate.isOpen || allPressed : allPressed;
+      if (nextOpen !== gate.isOpen) {
+        gate.isOpen = nextOpen;
+        gatesChanged = true;
+        this.events.push({ type: gate.isOpen ? 'gateOpened' : 'gateClosed', gateId: gate.id });
+      }
+    }
+
+    if (gatesChanged) {
+      this.syncGateSolids();
+    }
+  }
+
+  private syncGateSolids(): void {
+    const closedRects = this.gates
+      .filter((g) => !g.isOpen)
+      .map((g) => ({
+        x: g.position.x,
+        y: g.position.y,
+        z: g.position.z,
+        width: g.width,
+        height: g.height,
+        depth: g.depth,
+      }));
+    this.world.setDynamicSolids(closedRects);
   }
 
   private checkGoal(): void {

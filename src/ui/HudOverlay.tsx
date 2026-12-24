@@ -3,7 +3,7 @@ import type { LevelMode, ShapeMode, Vec3i } from '../core/blockTypes';
 import type { DialogueLine } from '../core/dialogueTypes';
 import { FIXED_JUMP_HEIGHT, getSplitPairs } from '../core/rules';
 import { getBlockPalette, isTriangularNumber } from '../core/shapeMath';
-import { LEVEL_IDS, type LevelId } from '../engine/LevelLoader';
+import { LEVEL_ENTRIES, type LevelId } from '../engine/LevelLoader';
 import type { ActiveBlockingDialogue } from '../game/DialogueManager';
 import { DialogueBox } from './DialogueBox';
 import './HudOverlay.css';
@@ -18,6 +18,13 @@ export interface HudSnapshot {
   hasRayAbility: boolean;
   isRayActive: boolean;
   recruitedCount: number;
+  allowedActions: {
+    combine: boolean;
+    split: boolean;
+    rearrange: boolean;
+    stepSquad: boolean;
+    irregular: boolean;
+  };
   canCombine: boolean;
   canInteract: boolean;
   blockingDialogue: ActiveBlockingDialogue | null;
@@ -96,15 +103,16 @@ export const HudOverlay: React.FC<{ state: HudSnapshot; actions: HudActions }> =
 
         <div className="hud-top-right">
           <div className="level-pills" role="group" aria-label="Level selector">
-            {LEVEL_IDS.map((id, idx) => (
+            {LEVEL_ENTRIES.map((entry) => (
               <button
-                key={id}
+                key={entry.id}
                 type="button"
-                className={`level-pill ${state.levelId === id ? 'active' : ''}`}
-                onClick={() => actions.onSelectLevel(id)}
-                aria-label={`Level ${idx + 1}`}
+                className={`level-pill ${state.levelId === entry.id ? 'active' : ''}`}
+                onClick={() => actions.onSelectLevel(entry.id)}
+                aria-label={entry.ariaLabel}
+                title={entry.ariaLabel}
               >
-                {idx + 1}
+                {entry.label}
               </button>
             ))}
           </div>
@@ -320,67 +328,75 @@ export const HudOverlay: React.FC<{ state: HudSnapshot; actions: HudActions }> =
           </button>
 
           {/* Split (X) */}
-          <button
-            type="button"
-            className="hud-btn hud-btn-split"
-            disabled={!canSplit}
-            onClick={actions.onToggleSplitMenu}
-            aria-label="Split block"
-          >
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="7" width="7" height="10" rx="2" fill="currentColor" />
-              <rect x="15" y="7" width="7" height="10" rx="2" fill="currentColor" />
-              <path d="M12 4v16" strokeDasharray="3 3" />
-            </svg>
-            <span className="key-hint">X</span>
-          </button>
+          {state.allowedActions.split && (
+            <button
+              type="button"
+              className="hud-btn hud-btn-split"
+              disabled={!canSplit}
+              onClick={actions.onToggleSplitMenu}
+              aria-label="Split block"
+            >
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="7" width="7" height="10" rx="2" fill="currentColor" />
+                <rect x="15" y="7" width="7" height="10" rx="2" fill="currentColor" />
+                <path d="M12 4v16" strokeDasharray="3 3" />
+              </svg>
+              <span className="key-hint">X</span>
+            </button>
+          )}
 
           {/* Combine (C) */}
-          <button
-            type="button"
-            className={`hud-btn hud-btn-combine ${state.canCombine ? 'pulse' : ''}`}
-            disabled={!state.canCombine}
-            onClick={actions.onCombine}
-            aria-label="Combine blocks"
-          >
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            <span className="key-hint">C</span>
-          </button>
+          {state.allowedActions.combine && (
+            <button
+              type="button"
+              className={`hud-btn hud-btn-combine ${state.canCombine ? 'pulse' : ''}`}
+              disabled={!state.canCombine}
+              onClick={actions.onCombine}
+              aria-label="Combine blocks"
+            >
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span className="key-hint">C</span>
+            </button>
+          )}
 
           {/* Step Squad (T) */}
-          <button
-            type="button"
-            className="hud-btn hud-btn-step"
-            disabled={!canStepSquad}
-            onClick={actions.onToggleStepSquad}
-            aria-label="Step Squad form"
-          >
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="3" y="15" width="5" height="6" rx="1.2" />
-              <rect x="9.5" y="10" width="5" height="11" rx="1.2" />
-              <rect x="16" y="4" width="5" height="17" rx="1.2" />
-            </svg>
-            <span className="key-hint">T</span>
-          </button>
+          {state.allowedActions.stepSquad && (
+            <button
+              type="button"
+              className="hud-btn hud-btn-step"
+              disabled={!canStepSquad}
+              onClick={actions.onToggleStepSquad}
+              aria-label="Step Squad form"
+            >
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="3" y="15" width="5" height="6" rx="1.2" />
+                <rect x="9.5" y="10" width="5" height="11" rx="1.2" />
+                <rect x="16" y="4" width="5" height="17" rx="1.2" />
+              </svg>
+              <span className="key-hint">T</span>
+            </button>
+          )}
 
           {/* Rectangle Rearrange (R) */}
-          <button
-            type="button"
-            className="hud-btn hud-btn-rect"
-            onClick={actions.onCycleRectangle}
-            aria-label="Rearrange rectangle"
-          >
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="3" y="4" width="7.5" height="7.5" rx="1.8" />
-              <rect x="13.5" y="4" width="7.5" height="7.5" rx="1.8" />
-              <rect x="3" y="13" width="7.5" height="7.5" rx="1.8" />
-              <rect x="13.5" y="13" width="7.5" height="7.5" rx="1.8" />
-            </svg>
-            <span className="key-hint">R</span>
-          </button>
+          {state.allowedActions.rearrange && (
+            <button
+              type="button"
+              className="hud-btn hud-btn-rect"
+              onClick={actions.onCycleRectangle}
+              aria-label="Rearrange rectangle"
+            >
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="3" y="4" width="7.5" height="7.5" rx="1.8" />
+                <rect x="13.5" y="4" width="7.5" height="7.5" rx="1.8" />
+                <rect x="3" y="13" width="7.5" height="7.5" rx="1.8" />
+                <rect x="13.5" y="13" width="7.5" height="7.5" rx="1.8" />
+              </svg>
+              <span className="key-hint">R</span>
+            </button>
+          )}
 
           {/* Jump */}
           <button

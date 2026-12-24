@@ -1,188 +1,167 @@
 {
   "id": "level01",
-  "name": "BlockMaths Playground",
+  "name": "Wake-Up Meadow",
   "mode": "MODE_2D",
+  "allowedActions": [],
   "bounds": {
     "minX": 1,
-    "maxX": 57,
+    "maxX": 38,
     "minY": 0,
-    "maxY": 22
+    "maxY": 16
   },
   "solids": [
-    { "x": 0, "y": 0, "width": 29, "height": 1, "style": "grass" },
+    { "x": 0, "y": 0, "width": 12, "height": 1, "style": "grass" },
     { "x": 0, "y": 1, "width": 1, "height": 10, "style": "stone" },
-    { "x": 11, "y": 3, "width": 7, "height": 4, "style": "wood" },
-    { "x": 29, "y": 0, "width": 12, "height": 6, "style": "grass" },
-    { "x": 51, "y": 0, "width": 7, "height": 7, "style": "grass" },
-    { "x": 57, "y": 7, "width": 1, "height": 8, "style": "stone" }
+    { "x": 12, "y": 0, "width": 7, "height": 3, "style": "grass" },
+    { "x": 19, "y": 0, "width": 3, "height": 1, "style": "grass" },
+    { "x": 22, "y": 0, "width": 17, "height": 3, "style": "grass" },
+    { "x": 27, "y": 7, "width": 2, "height": 4, "style": "stone" },
+    { "x": 38, "y": 3, "width": 1, "height": 10, "style": "stone" }
   ],
   "blocks": [
-    { "value": 3, "x": 3, "y": 1 },
+    { "value": 1, "x": 3, "y": 1 },
     {
       "value": 3,
-      "x": 6,
+      "x": 7,
       "y": 1,
       "recruitable": true,
-      "recruitDialogueId": "lvl1_recruit_three"
+      "recruitDialogueId": "lvl01_recruit_three"
     }
   ],
   "npcs": [
     {
-      "id": "sign-tunnel",
+      "id": "sign-meadow-jump",
       "visual": "signpost",
-      "name": "Tunnel Sign",
-      "position": { "x": 9, "y": 1, "z": 0 },
-      "dialogueId": "lvl1_tunnel_tip"
+      "name": "Meadow Sign",
+      "position": { "x": 10, "y": 1, "z": 0 },
+      "dialogueId": "lvl01_jump_tip"
     },
     {
-      "id": "guide-stairs",
-      "visual": "star_guide",
-      "name": "Star Guide",
-      "position": { "x": 19, "y": 1, "z": 0 },
-      "dialogueId": "lvl1_stairs_tip"
+      "id": "npc-baron-mixup",
+      "visual": "antagonist",
+      "name": "Baron Mix-Up",
+      "position": { "x": 30, "y": 3, "z": 0 },
+      "facing": -1,
+      "dialogueId": "lvl01_baron_taunt"
+    }
+  ],
+  "switches": [
+    {
+      "id": "sw-village-gate",
+      "position": { "x": 20, "y": 1, "z": 0 },
+      "stayPressed": false
+    }
+  ],
+  "gates": [
+    {
+      "id": "gate-village",
+      "position": { "x": 27, "y": 3, "z": 0 },
+      "width": 1,
+      "height": 4,
+      "depth": 1,
+      "requiredSwitchIds": ["sw-village-gate"],
+      "stayOpen": false
     }
   ],
   "dialogues": [
     {
-      "id": "lvl1_intro",
+      "id": "lvl01_intro",
       "blocking": true,
       "lines": [
         {
-          "id": "lvl1_intro_01",
-          "speakerKind": "block",
-          "speakerName": "Three",
-          "speakerValue": 3,
-          "mood": "happy",
-          "text": "Hi! I'm Three! Walk over to my friend Three and press Talk (V) so we can team up!"
-        }
-      ]
-    },
-    {
-      "id": "lvl1_recruit_three",
-      "blocking": true,
-      "lines": [
-        {
-          "id": "lvl1_recruit_01",
-          "speakerKind": "block",
-          "speakerName": "Three",
-          "speakerValue": 3,
-          "mood": "excited",
-          "text": "Yay! Now I'm on your team! Press Tab to switch between us, or press C to combine 3 + 3 into Six!"
-        }
-      ]
-    },
-    {
-      "id": "lvl1_tunnel_tip",
-      "blocking": true,
-      "lines": [
-        {
-          "id": "lvl1_tunnel_01",
+          "id": "lvl01_intro_01",
           "speakerKind": "npc",
-          "speakerVisual": "signpost",
-          "speakerName": "Tunnel Sign",
-          "mood": "curious",
-          "text": "That wooden tunnel is only 2 blocks tall! Press R to reshape Six into 3 × 2 so you can slide right under!"
-        }
-      ]
-    },
-    {
-      "id": "lvl1_stairs_tip",
-      "blocking": true,
-      "lines": [
-        {
-          "id": "lvl1_stairs_01",
-          "speakerKind": "npc",
-          "speakerVisual": "star_guide",
-          "speakerName": "Star Guide",
-          "mood": "happy",
-          "text": "Walk through the Magic Mirror to make a twin Six! Put one Six by the cliff and press T to make a Step Squad staircase!"
+          "speakerVisual": "antagonist",
+          "speakerName": "Baron Mix-Up",
+          "mood": "mischievous",
+          "text": "Mwahaha! I locked the Village Gate and hid the Golden Blocks! Good luck getting out!"
         },
         {
-          "id": "lvl1_stairs_02",
-          "speakerKind": "npc",
-          "speakerVisual": "star_guide",
-          "speakerName": "Star Guide",
-          "mood": "excited",
-          "text": "Then switch to your other Six with Tab, walk right up the stairs, and jump onto the high ledge!"
+          "id": "lvl01_intro_02",
+          "speakerKind": "block",
+          "speakerName": "One",
+          "speakerValue": 1,
+          "mood": "curious",
+          "text": "Oh no! Let's walk over and wake up Three—press Talk (V) when we're close!"
         }
       ]
     },
     {
-      "id": "lvl1_ray_got",
+      "id": "lvl01_recruit_three",
       "blocking": true,
       "lines": [
         {
-          "id": "lvl1_ray_01",
-          "speakerKind": "environment",
-          "speakerName": "Ray Power",
-          "mood": "excited",
-          "text": "Awesome! Count the 4 glowing vertical rays on the track ahead—press R to stand 4 blocks tall and fly across!"
+          "id": "lvl01_recruit_01",
+          "speakerKind": "block",
+          "speakerName": "Three",
+          "speakerValue": 3,
+          "mood": "happy",
+          "text": "We can both jump two blocks high—let's take turns! Press Tab or tap a block to switch between us!"
         }
       ]
     },
     {
-      "id": "lvl1_track_hint",
+      "id": "lvl01_jump_tip",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl01_jump_01",
+          "speakerKind": "npc",
+          "speakerVisual": "signpost",
+          "speakerName": "Meadow Sign",
+          "mood": "happy",
+          "text": "Every Numberblock jumps two blocks high! Press Space (or the big green Jump button) to hop up the meadow step!"
+        }
+      ]
+    },
+    {
+      "id": "lvl01_switch_hint",
       "blocking": false,
       "lines": [
         {
-          "id": "lvl1_track_hint_01",
-          "speakerKind": "environment",
-          "speakerName": "4-Ray Track",
+          "id": "lvl01_switch_01",
+          "speakerKind": "block",
+          "speakerName": "Three",
+          "speakerValue": 3,
           "mood": "curious",
-          "text": "Count the 4 rays going up! Split into Four (X) and press R to stand 4 blocks tall!"
+          "text": "Look! That button opens the Village Gate! One of us can stand on it while the other walks through!"
+        }
+      ]
+    },
+    {
+      "id": "lvl01_baron_taunt",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl01_baron_01",
+          "speakerKind": "npc",
+          "speakerVisual": "antagonist",
+          "speakerName": "Baron Mix-Up",
+          "mood": "mischievous",
+          "text": "Hey! You opened my Village Gate?! Humph—you'll never catch me in the next meadow!"
         }
       ]
     }
   ],
   "triggers": [
     {
-      "id": "trig_lvl1_start",
+      "id": "trig_lvl01_start",
       "type": "onLevelStart",
-      "dialogueId": "lvl1_intro",
+      "dialogueId": "lvl01_intro",
       "once": true
     },
     {
-      "id": "trig_lvl1_ray",
-      "type": "onSimEvent",
-      "eventType": "rayPickup",
-      "dialogueId": "lvl1_ray_got",
-      "once": true
-    },
-    {
-      "id": "trig_lvl1_track_mismatch",
-      "type": "onSimEvent",
-      "eventType": "trackMismatch",
-      "dialogueId": "lvl1_track_hint",
-      "once": false
+      "id": "trig_lvl01_switch_zone",
+      "type": "onEnterZone",
+      "dialogueId": "lvl01_switch_hint",
+      "once": true,
+      "zone": { "x": 16, "y": 3, "z": 0, "width": 4, "height": 4, "depth": 1 }
     }
   ],
-  "mirrors": [
-    {
-      "id": "mirror-1",
-      "position": { "x": 21, "y": 1, "z": 0 },
-      "exitOffset": { "x": 2, "y": 0, "z": 0 },
-      "maxCopies": 1
-    }
-  ],
-  "rayPickups": [
-    {
-      "id": "ray-1",
-      "position": { "x": 35, "y": 6, "z": 0 }
-    }
-  ],
-  "numberTracks": [
-    {
-      "id": "track-4",
-      "trackFactor": 4,
-      "speed": 7.5,
-      "waypoints": [
-        { "x": 40.0, "y": 7.0, "z": 0 },
-        { "x": 45.5, "y": 9.2, "z": 0 },
-        { "x": 52.5, "y": 8.5, "z": 0 }
-      ]
-    }
-  ],
+  "mirrors": [],
+  "rayPickups": [],
+  "numberTracks": [],
   "goal": {
-    "position": { "x": 55, "y": 7, "z": 0 }
+    "position": { "x": 35, "y": 3, "z": 0 }
   }
 }

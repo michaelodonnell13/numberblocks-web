@@ -39,6 +39,9 @@ export class WorldGrid {
   private readonly solidTiles = new Set<string>();
   /** Orthographic 2D projection: (x, y) is solid if ANY z-slice has a solid tile at (x, y, z). */
   private readonly solidTiles2D = new Set<string>();
+  /** Dynamic solid voxels from closed gates (recomputed only when a gate opens or closes). */
+  private readonly dynamicSolids = new Set<string>();
+  private readonly dynamicSolids2D = new Set<string>();
   public readonly bounds: NormalizedBounds;
   public readonly rects: TileRect[];
 
@@ -70,12 +73,41 @@ export class WorldGrid {
     }
   }
 
-  public isSolidTile(tx: number, ty: number, tz: number = 0): boolean {
+  public isStaticSolidTile(tx: number, ty: number, tz: number = 0): boolean {
     return this.solidTiles.has(tileKey(tx, ty, tz));
   }
 
+  public isSolidTile(tx: number, ty: number, tz: number = 0): boolean {
+    const k = tileKey(tx, ty, tz);
+    return this.solidTiles.has(k) || this.dynamicSolids.has(k);
+  }
+
   public isSolidTile2D(tx: number, ty: number): boolean {
-    return this.solidTiles2D.has(tileKey2D(tx, ty));
+    const k = tileKey2D(tx, ty);
+    return this.solidTiles2D.has(k) || this.dynamicSolids2D.has(k);
+  }
+
+  /**
+   * Replaces dynamic solid voxels (used for closed gates that slide open dynamically).
+   */
+  public setDynamicSolids(rects: TileRect[]): void {
+    this.dynamicSolids.clear();
+    this.dynamicSolids2D.clear();
+    for (const rect of rects) {
+      const baseZ = rect.z ?? 0;
+      const depth = rect.depth ?? 1;
+      for (let dz = 0; dz < depth; dz++) {
+        for (let dy = 0; dy < rect.height; dy++) {
+          for (let dx = 0; dx < rect.width; dx++) {
+            const tx = rect.x + dx;
+            const ty = rect.y + dy;
+            const tz = baseZ + dz;
+            this.dynamicSolids.add(tileKey(tx, ty, tz));
+            this.dynamicSolids2D.add(tileKey2D(tx, ty));
+          }
+        }
+      }
+    }
   }
 
   /**
@@ -107,7 +139,8 @@ export class WorldGrid {
       if (mode === 'MODE_2D') {
         for (let ty = startTY; ty <= endTY; ty++) {
           for (let tx = startTX; tx <= endTX; tx++) {
-            if (this.solidTiles2D.has(tileKey2D(tx, ty))) {
+            const k2 = tileKey2D(tx, ty);
+            if (this.solidTiles2D.has(k2) || this.dynamicSolids2D.has(k2)) {
               return true;
             }
           }
@@ -123,7 +156,8 @@ export class WorldGrid {
       for (let tz = startTZ; tz <= endTZ; tz++) {
         for (let ty = startTY; ty <= endTY; ty++) {
           for (let tx = startTX; tx <= endTX; tx++) {
-            if (this.solidTiles.has(tileKey(tx, ty, tz))) {
+            const k3 = tileKey(tx, ty, tz);
+            if (this.solidTiles.has(k3) || this.dynamicSolids.has(k3)) {
               return true;
             }
           }

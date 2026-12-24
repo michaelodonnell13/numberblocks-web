@@ -104,6 +104,56 @@ export interface NumberTrackState {
   totalLength: number;
 }
 
+export type UnlockableAction = 'combine' | 'split' | 'rearrange' | 'stepSquad' | 'irregular';
+
+export interface SwitchConfig {
+  id: string;
+  position: Vec3i;
+  /** Optional minimum block value required to trigger (e.g., 5 for heavy gates). */
+  requiredValue?: number;
+  /** Optional exact 3D dimensions required (e.g., 2x2x2 sunken cube socket). */
+  requiredDimensions?: Vec3i;
+  /** If true, stays pressed permanently once activated (default false = hold). */
+  stayPressed?: boolean;
+  color?: number;
+}
+
+export interface SwitchState {
+  id: string;
+  position: Vec3i;
+  requiredValue?: number;
+  requiredDimensions?: Vec3i;
+  stayPressed: boolean;
+  color: number;
+  isPressed: boolean;
+  wasPressed: boolean;
+}
+
+export interface GateConfig {
+  id: string;
+  position: Vec3i;
+  width?: number;
+  height: number;
+  depth?: number;
+  /** Gate opens when ALL switch IDs in this list are currently pressed. */
+  requiredSwitchIds: string[];
+  /** If true, remains open permanently once triggered. */
+  stayOpen?: boolean;
+  color?: number;
+}
+
+export interface GateState {
+  id: string;
+  position: Vec3i;
+  width: number;
+  height: number;
+  depth: number;
+  requiredSwitchIds: string[];
+  stayOpen: boolean;
+  color: number;
+  isOpen: boolean;
+}
+
 export interface GoalConfig {
   position: Vec3i;
 }
@@ -148,11 +198,15 @@ export interface LevelDefinition {
   id: string;
   name: string;
   mode: LevelMode;
+  /** Optional list of unlocked actions for campaign progression; omit to allow all actions. */
+  allowedActions?: UnlockableAction[];
   bounds: LevelBounds;
   solids: TileRect[];
   blocks: LevelBlockSpawn[];
   mirrors: MagicMirrorConfig[];
   portals?: DimensionPortalConfig[];
+  switches?: SwitchConfig[];
+  gates?: GateConfig[];
   npcs?: NpcConfig[];
   dialogues?: DialogueScript[];
   triggers?: DialogueTriggerConfig[];

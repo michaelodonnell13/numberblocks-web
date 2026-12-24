@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type {
   DimensionPortalState,
+  GateState,
   LevelDefinition,
   LevelMode,
   MagicMirrorState,
   NumberTrackState,
   NumberblockState,
   RayPickupState,
+  SwitchState,
   TileStyle,
 } from '../core/blockTypes';
 import { canRideNumberTrack } from '../core/rules';
@@ -72,6 +74,25 @@ interface TrackVisual {
   wasEligible: boolean;
 }
 
+interface SwitchVisual {
+  id: string;
+  group: THREE.Group;
+  baseX: number;
+  padMesh: THREE.Mesh;
+  padMat: THREE.MeshStandardMaterial;
+  idleColor: number;
+  badgeSprite?: THREE.Sprite;
+  activeTex?: THREE.CanvasTexture;
+  idleTex?: THREE.CanvasTexture;
+  wasPressed: boolean;
+  wiggleTimer: number;
+}
+
+interface GateVisual {
+  id: string;
+  group: THREE.Group;
+}
+
 interface ConfettiPiece {
   mesh: THREE.Mesh;
   vel: THREE.Vector3;
@@ -89,6 +110,8 @@ export class LevelRenderer {
   private portalVisuals: PortalVisual[] = [];
   private pickupVisuals: PickupVisual[] = [];
   private trackVisuals: TrackVisual[] = [];
+  private switchVisuals: SwitchVisual[] = [];
+  private gateVisuals: GateVisual[] = [];
   private goalStar: THREE.Group | null = null;
   private confetti: ConfettiPiece[] = [];
   private confettiTriggered = false;
@@ -98,9 +121,18 @@ export class LevelRenderer {
     this.buildTiles(level, world);
     this.buildMirrors(level);
     this.buildPortals(level);
+    this.buildSwitches(level);
+    this.buildGates(level);
     this.buildRayPickups(level);
     this.buildNumberTracks(level);
     this.buildGoal(level);
+  }
+
+  public triggerSwitchWiggle(switchId: string): void {
+    const sv = this.switchVisuals.find((s) => s.id === switchId);
+    if (sv) {
+      sv.wiggleTimer = 0.35;
+    }
   }
 
   public update(
@@ -109,6 +141,8 @@ export class LevelRenderer {
     activeMode: LevelMode,
     mirrors: MagicMirrorState[],
     portals: DimensionPortalState[],
+    switches: SwitchState[],
+    gates: GateState[],
     pickups: RayPickupState[],
     tracks: NumberTrackState[],
     selectedBlock: NumberblockState | null,
@@ -179,6 +213,40 @@ export class LevelRenderer {
       tv.tubeMat.emissiveIntensity = eligible ? 0.65 + Math.sin(time * 6) * 0.2 : 0.25;
       const badgeScale = eligible ? 1.45 + Math.sin(time * 6) * 0.1 : 1.3;
       tv.badgeSprite.scale.set(badgeScale, badgeScale, 1);
+    }
+
+    // Update Floor Switches (depress pad, swap badge to green, & wiggle on mismatch!)
+    for (const sv of this.switchVisuals) {
+      const state = switches.find((s) => s.id === sv.id);
+      if (!state) continue;
+      const targetY = state.isPressed ? 0.06 : 0.16;
+      sv.padMesh.position.y += (targetY - sv.padMesh.position.y) * Math.min(1, dt * 16);
+      sv.padMat.color.setHex(state.isPressed ? 0x22c55e : sv.idleColor);
+      sv.padMat.emissive.setHex(state.isPressed ? 0x16a34a : sv.idleColor);
+      sv.padMat.emissiveIntensity = state.isPressed ? 0.55 : 0.2;
+
+      if (sv.badgeSprite && sv.activeTex && sv.idleTex && state.isPressed !== sv.wasPressed) {
+        (sv.badgeSprite.material as THREE.SpriteMaterial).map = state.isPressed
+          ? sv.activeTex
+          : sv.idleTex;
+        (sv.badgeSprite.material as THREE.SpriteMaterial).needsUpdate = true;
+      }
+      sv.wasPressed = state.isPressed;
+
+      if (sv.wiggleTimer > 0) {
+        sv.wiggleTimer = Math.max(0, sv.wiggleTimer - dt);
+        sv.group.position.x = sv.baseX + Math.sin(sv.wiggleTimer * 48) * 0.11;
+      } else {
+        sv.group.position.x = sv.baseX;
+      }
+    }
+
+    // Update Linked Gates (smoothly retract upward into the gate header when opened!)
+    for (const gv of this.gateVisuals) {
+      const state = gates.find((g) => g.id === gv.id);
+      if (!state) continue;
+      const targetScaleY = state.isOpen ? 0.08 : 1;
+      gv.group.scale.y += (targetScaleY - gv.group.scale.y) * Math.min(1, dt * 10);
     }
 
     // Update Goal Star
@@ -293,7 +361,7 @@ export class LevelRenderer {
             tile.userData.voxelCoord = { x: tx, y: ty, z: tz };
             this.root.add(tile);
 
-            if (style === 'grass' && !world.isSolidTile(tx, ty + 1, tz)) {
+            if (style === 'grass' && !world.isStaticSolidTile(tx, ty + 1, tz)) {
               const cap = new THREE.Mesh(GRASS_CAP_GEO, checker ? grassTopLight : grassTopDark);
               cap.position.set(tx + 0.5, ty + 0.92, tz + 0.5);
               cap.receiveShadow = true;
@@ -440,6 +508,130 @@ export class LevelRenderer {
 
       this.root.add(group);
       this.portalVisuals.push({ id: p.id, vortexMat, cube3D, square2D });
+    }
+  }
+
+  private buildSwitches(level: LevelDefinition): void {
+    for (const s of level.switches ?? []) {
+      const group = new THREE.Group();
+      group.position.set(s.position.x + 0.5, s.position.y, s.position.z + 0.5);
+
+      const baseMat = new THREE.MeshStandardMaterial({
+        color: 0x475569,
+        roughness: 0.5,
+        metalness: 0.25,
+      });
+      const base = new THREE.Mesh(
+        new RoundedBoxGeometry(0.96, 0.1, 0.96, 2, 0.03),
+        baseMat
+      );
+      base.position.y = 0.04;
+      base.receiveShadow = true;
+      group.add(base);
+
+      const idleColor = s.color ?? 0xf97316;
+      const padMat = new THREE.MeshStandardMaterial({
+        color: idleColor,
+        emissive: idleColor,
+        emissiveIntensity: 0.2,
+        roughness: 0.3,
+        metalness: 0.1,
+      });
+      const padMesh = new THREE.Mesh(
+        new RoundedBoxGeometry(0.82, 0.16, 0.82, 3, 0.05),
+        padMat
+      );
+      padMesh.position.y = 0.16;
+      padMesh.castShadow = true;
+      padMesh.receiveShadow = true;
+      group.add(padMesh);
+
+      let badgeSprite: THREE.Sprite | undefined;
+      let activeTex: THREE.CanvasTexture | undefined;
+      let idleTex: THREE.CanvasTexture | undefined;
+      if (s.requiredValue !== undefined) {
+        idleTex = createFactorBadgeTexture(s.requiredValue, false);
+        activeTex = createFactorBadgeTexture(s.requiredValue, true);
+        badgeSprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: idleTex, transparent: true, depthTest: false })
+        );
+        badgeSprite.position.set(0, 0.95, 0.25);
+        badgeSprite.scale.set(0.95, 0.95, 1);
+        badgeSprite.renderOrder = 19;
+        group.add(badgeSprite);
+      }
+
+      this.root.add(group);
+      this.switchVisuals.push({
+        id: s.id,
+        group,
+        baseX: s.position.x + 0.5,
+        padMesh,
+        padMat,
+        idleColor,
+        badgeSprite,
+        activeTex,
+        idleTex,
+        wasPressed: false,
+        wiggleTimer: 0,
+      });
+    }
+  }
+
+  private buildGates(level: LevelDefinition): void {
+    for (const g of level.gates ?? []) {
+      const w = g.width ?? 1;
+      const h = g.height;
+      const d = g.depth ?? 1;
+
+      // Anchor gate at its top header (y + h) so scaling Y retracts cleanly upward without clipping into stone above
+      const group = new THREE.Group();
+      group.position.set(g.position.x + w * 0.5, g.position.y + h, g.position.z + d * 0.5);
+
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: g.color ?? 0xf59e0b,
+        roughness: 0.35,
+        metalness: 0.25,
+      });
+      const barMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        roughness: 0.4,
+        metalness: 0.35,
+      });
+
+      // Sturdy top & bottom gate beams (in local top-anchored coordinates [-h .. 0])
+      const beamGeo = new RoundedBoxGeometry(w * 0.94, 0.28, d * 0.82, 2, 0.06);
+      const bottomBeam = new THREE.Mesh(beamGeo, frameMat);
+      bottomBeam.position.y = -h + 0.16;
+      bottomBeam.castShadow = true;
+      group.add(bottomBeam);
+
+      const topBeam = new THREE.Mesh(beamGeo, frameMat);
+      topBeam.position.y = -0.16;
+      topBeam.castShadow = true;
+      group.add(topBeam);
+
+      // Vertical gate bars
+      const barCount = Math.max(2, Math.round(w * 3));
+      const barGeo = new THREE.CylinderGeometry(0.08, 0.08, h - 0.3, 10);
+      for (let i = 0; i < barCount; i++) {
+        const bx = ((i + 0.5) / barCount - 0.5) * w * 0.82;
+        const bar = new THREE.Mesh(barGeo, barMat);
+        bar.position.set(bx, -h * 0.5, 0);
+        bar.castShadow = true;
+        group.add(bar);
+      }
+
+      // Glowing lock emblem in center of gate
+      const lockMesh = new THREE.Mesh(
+        new RoundedBoxGeometry(0.44, 0.44, d * 0.86, 3, 0.08),
+        frameMat
+      );
+      lockMesh.position.set(0, -h * 0.5, 0);
+      group.add(lockMesh);
+
+      this.root.add(group);
+      this.gateVisuals.push({ id: g.id, group });
     }
   }
 

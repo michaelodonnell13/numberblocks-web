@@ -212,10 +212,240 @@ describe('Simulation - MagicMirror, Ray pickup & NumberTrack', () => {
   });
 });
 
-describe('Simulation - Level 1 end-to-end playthrough', () => {
-  it('completes level01: combine 3+3->6, 3x2 tunnel, mirror clone, 6-Step Squad climb onto high ledge, split->4, Ray + 4-track to Goal', () => {
+describe('Simulation - Floor Switches, Linked Gates & Action Gating', () => {
+  it('blocks movement at closed gates, opens when switch is held, closes when released, and checks requiredValue', () => {
+    const sim = new Simulation(
+      makeTestLevel({
+        solids: [
+          { x: 0, y: 0, width: 20, height: 1 },
+          { x: 10, y: 5, width: 1, height: 4 }, // ceiling over gate
+        ],
+        blocks: [
+          { value: 1, x: 2, y: 1 },
+          { value: 3, x: 5, y: 1 },
+        ],
+        switches: [{ id: 'sw1', position: { x: 4, y: 1, z: 0 }, stayPressed: false }],
+        gates: [
+          {
+            id: 'g1',
+            position: { x: 10, y: 1, z: 0 },
+            width: 1,
+            height: 4,
+            depth: 1,
+            requiredSwitchIds: ['sw1'],
+            stayOpen: false,
+          },
+        ],
+      })
+    );
+
+    const one = sim.blocks[0];
+    const three = sim.blocks[1];
+    expect(sim.gates[0].isOpen).toBe(false);
+
+    // Block 3 tries walking right into closed gate -> stopped before x=10
+    sim.selectBlock(three.id);
+    stepFrames(sim, 80, 1);
+    expect(three.position.x + three.dimensions.x).toBeLessThanOrEqual(10.05);
+
+    // Move block 1 onto switch at x=4 -> switch presses and gate opens!
+    sim.selectBlock(one.id);
+    sim.consumeEvents();
+    stepFrames(sim, 30, 1);
+    expect(sim.switches[0].isPressed).toBe(true);
+    expect(sim.gates[0].isOpen).toBe(true);
+    const openEvents = sim.consumeEvents();
+    expect(openEvents.some((e) => e.type === 'switchPressed')).toBe(true);
+    expect(openEvents.some((e) => e.type === 'gateOpened')).toBe(true);
+
+    // Now block 3 passes right through the open gate!
+    sim.selectBlock(three.id);
+    stepFrames(sim, 60, 1);
+    expect(three.position.x).toBeGreaterThan(11);
+
+    // Move block 1 off the switch -> gate closes again
+    sim.selectBlock(one.id);
+    stepFrames(sim, 30, -1);
+    expect(sim.switches[0].isPressed).toBe(false);
+    expect(sim.gates[0].isOpen).toBe(false);
+
+    // Test requiredValue mismatch
+    const valSim = new Simulation(
+      makeTestLevel({
+        blocks: [{ value: 2, x: 2, y: 1 }],
+        switches: [{ id: 'sw5', position: { x: 4, y: 1, z: 0 }, requiredValue: 5 }],
+        gates: [
+          {
+            id: 'g5',
+            position: { x: 10, y: 1, z: 0 },
+            width: 1,
+            height: 4,
+            requiredSwitchIds: ['sw5'],
+          },
+        ],
+      })
+    );
+    valSim.consumeEvents();
+    stepFrames(valSim, 30, 1);
+    expect(valSim.switches[0].isPressed).toBe(false);
+    expect(valSim.gates[0].isOpen).toBe(false);
+    expect(valSim.consumeEvents().some((e) => e.type === 'switchMismatch')).toBe(true);
+  });
+});
+
+describe('Simulation - Level 1 (Wake-Up Meadow) end-to-end playthrough', () => {
+  it('completes level01: locked actions enforced, recruit 3, both clear 2-block step, 3 holds switch & acts as bridge, 1 reaches Goal', () => {
     const level01 = loadLevel('level01');
     const sim = new Simulation(level01);
+
+    const one = sim.blocks[0];
+    const three = sim.blocks[1];
+    expect(one.value).toBe(1);
+    expect(three.value).toBe(3);
+    expect(sim.getRecruitedCount()).toBe(1);
+    expect(three.isRecruited).toBe(false);
+    expect(sim.selectBlock(three.id)).toBe(false);
+
+    // Locked actions must be disabled on Level 1
+    expect(sim.isActionAllowed('combine')).toBe(false);
+    expect(sim.isActionAllowed('split')).toBe(false);
+    expect(sim.isActionAllowed('rearrange')).toBe(false);
+    expect(sim.isActionAllowed('stepSquad')).toBe(false);
+    expect(sim.cycleRectangle()).toBe(false);
+    expect(sim.toggleStepSquad()).toBe(false);
+
+    // 1. Walk 1 right to meet 3 and recruit 3
+    stepFrames(sim, 35, 1);
+    expect(sim.getNearbyInteractable()?.kind).toBe('recruitBlock');
+    expect(sim.recruitBlock(three.id)).toBe(true);
+    expect(sim.getRecruitedCount()).toBe(2);
+
+    // Still cannot combine or split even after recruitment on Level 1
+    expect(sim.combineWithNearest()).toBeNull();
+    sim.selectBlock(three.id);
+    expect(sim.splitSelected(1, 2)).toBeNull();
+
+    // 2. Move 3 right to the 2-block step (x=12, y=3), jump onto it, then drop into switch dip (x=20, y=1)
+    stepFrames(sim, 55, 1); // walk flush to step at x=12
+    stepFrames(sim, 45, 1, 0); // fixed 2-block jump onto y=3 ledge!
+    expect(three.position.y).toBeGreaterThanOrEqual(2.95);
+    expect(three.position.x).toBeGreaterThanOrEqual(12);
+
+    // Walk 3 across Zone 2 and onto Floor Switch at x=20, y=1
+    for (let i = 0; i < 160; i++) {
+      sim.step({ moveX: 1, jumpPressed: false, jumpHeld: false }, FIXED_DT);
+      if (sim.switches[0].isPressed && three.position.x >= 20) break;
+    }
+    expect(sim.switches[0].isPressed).toBe(true);
+    expect(sim.gates[0].isOpen).toBe(true);
+
+    // 3. Switch to 1 (Tab), hop up the same 2-block step (x=12, y=3), hop across 3's head onto Village Gate Plaza (x>=22), and walk through open gate to Goal Star!
+    sim.cycleSelection();
+    expect(sim.getSelectedBlock()!.id).toBe(one.id);
+
+    stepFrames(sim, 85, 1); // walk flush to step at x=12
+    stepFrames(sim, 45, 1, 0); // jump onto y=3 ledge
+    expect(one.position.y).toBeGreaterThanOrEqual(2.95);
+
+    // Walk right to edge of dip (x=18), jump onto 3's head (x=20, y=4), then continue right through open Village Gate (x=27) to Goal Star (x=35)!
+    for (let i = 0; i < 65; i++) {
+      sim.step({ moveX: 1, jumpPressed: false, jumpHeld: false }, FIXED_DT);
+      if (one.position.x >= 17.8) break;
+    }
+    stepFrames(sim, 35, 1, 0); // jump across dip onto 3's head / right ledge
+    stepFrames(sim, 45, 1, 0); // hop cleanly onto right ledge if on 3's head
+    stepFrames(sim, 160, 1); // walk through open Village Gate past Baron Mix-Up to Goal Star
+
+    expect(sim.gates[0].isOpen).toBe(true);
+    expect(one.position.x).toBeGreaterThanOrEqual(34);
+    expect(sim.goalReached).toBe(true);
+  });
+});
+
+describe('Simulation - Level 2 (Together Were Stronger) end-to-end playthrough', () => {
+  it('completes level02: 2 alone fails 5-plate, recruit 3 + combine -> 5 opens heavy gate, 5 blocked at 2-high tunnel, split 5 -> 2+3 lets 2 reach Goal', () => {
+    const level02 = loadLevel('level02');
+    const sim = new Simulation(level02);
+
+    // Combine & Split unlocked; Rearrange & Step Squad still locked
+    expect(sim.isActionAllowed('combine')).toBe(true);
+    expect(sim.isActionAllowed('split')).toBe(true);
+    expect(sim.isActionAllowed('rearrange')).toBe(false);
+    expect(sim.isActionAllowed('stepSquad')).toBe(false);
+
+    const two = sim.blocks[0];
+    const three = sim.blocks[1];
+    expect(two.value).toBe(2);
+    expect(three.value).toBe(3);
+    expect(three.isRecruited).toBe(false);
+
+    // 1. Walk 2 right to meet 3 and recruit 3
+    stepFrames(sim, 35, 1);
+    expect(sim.getNearbyInteractable()?.kind).toBe('recruitBlock');
+    expect(sim.recruitBlock(three.id)).toBe(true);
+
+    // Switch to 3 and walk onto the 5-switch at x=14 -> too light! Emits switchMismatch and gate stays closed
+    sim.selectBlock(three.id);
+    sim.consumeEvents();
+    stepFrames(sim, 95, 1);
+    expect(sim.switches[0].isPressed).toBe(false);
+    expect(sim.gates[0].isOpen).toBe(false);
+    expect(sim.consumeEvents().some((e) => e.type === 'switchMismatch')).toBe(true);
+
+    // Gate blocks 3 at x=18
+    stepFrames(sim, 45, 1);
+    expect(three.position.x + three.dimensions.x).toBeLessThanOrEqual(18.05);
+
+    // 2. Walk 2 right to meet 3 and Combine (C) -> 5!
+    sim.selectBlock(two.id);
+    for (let i = 0; i < 160; i++) {
+      sim.step({ moveX: 1, jumpPressed: false, jumpHeld: false }, FIXED_DT);
+      if (sim.getCombinePartner() !== null) break;
+    }
+    const five = sim.combineWithNearest();
+    expect(five).not.toBeNull();
+    expect(five!.value).toBe(5);
+    expect(five!.dimensions).toEqual({ x: 1, y: 5, z: 1 });
+
+    // 3. Walk 5 onto the 5-switch at x=14 -> switch stays pressed and heavy gate stays open!
+    while (five!.position.x > 14.3) {
+      sim.step({ moveX: -1, jumpPressed: false, jumpHeld: false }, FIXED_DT);
+    }
+    stepFrames(sim, 10, 0);
+    expect(sim.switches[0].isPressed).toBe(true);
+    expect(sim.gates[0].isOpen).toBe(true);
+
+    // 4. Walk 5 through the open 6-high heavy gate (x=18) to the 2-high wooden tunnel (x=25) -> blocked!
+    stepFrames(sim, 140, 1);
+    expect(five!.position.x).toBeGreaterThan(20);
+    expect(five!.position.x + five!.dimensions.x).toBeLessThanOrEqual(25.05);
+    expect(sim.gates[0].isOpen).toBe(true); // stays open permanently
+
+    // 5. Split 5 -> 2 + 3 (X), move 3 out of the doorway if needed, and walk 2 under the 2-high tunnel (x=25..30) to the Goal Star (x=35)!
+    const splitRes = sim.splitSelected(2, 3);
+    expect(splitRes).not.toBeNull();
+    const smallTwo = sim.getSelectedBlock()!;
+    expect(smallTwo.value).toBe(2);
+    expect(smallTwo.dimensions).toEqual({ x: 1, y: 2, z: 1 });
+
+    // Switch to 3, jump left over 2 to clear the tunnel entrance, then switch back to 2 and walk straight to Goal!
+    sim.cycleSelection();
+    const bigThree = sim.getSelectedBlock()!;
+    expect(bigThree.value).toBe(3);
+    stepFrames(sim, 40, -1, 0); // 3 jumps 2 blocks high over 2 (height 2)!
+    stepFrames(sim, 20, -1);
+
+    sim.selectBlock(smallTwo.id);
+    stepFrames(sim, 160, 1);
+    expect(smallTwo.position.x).toBeGreaterThanOrEqual(34);
+    expect(sim.goalReached).toBe(true);
+  });
+});
+
+describe('Simulation - Demo 1 end-to-end playthrough', () => {
+  it('completes demo01: combine 3+3->6, 3x2 tunnel, mirror clone, 6-Step Squad climb onto high ledge, split->4, Ray + 4-track to Goal', () => {
+    const demo01 = loadLevel('demo01');
+    const sim = new Simulation(demo01);
 
     const reshapeTo = (w: number, h: number) => {
       for (let guard = 0; guard < 12; guard++) {
@@ -295,11 +525,11 @@ describe('Simulation - Level 1 end-to-end playthrough', () => {
 
 describe('Simulation - 2D Z-plane projection (Flatland collision rule)', () => {
   it('blocks a block on z=2 from bypassing a stone wall on z=0 or entering a 3D-only 2x2 wooden hole while in MODE_2D', () => {
-    const level02 = loadLevel('level02');
+    const demo02 = loadLevel('demo02');
     // Make block 2 recruited in this physics test fixture so we can directly test 2D collision on z=2
-    const twoSpawn = level02.blocks.find((b) => b.value === 2)!;
+    const twoSpawn = demo02.blocks.find((b) => b.value === 2)!;
     twoSpawn.recruitable = false;
-    const sim = new Simulation(level02);
+    const sim = new Simulation(demo02);
     expect(sim.activeMode).toBe('MODE_2D');
 
     // Select the orange 2-block (located at x=13, y=1, z=2 in 3D)
@@ -320,8 +550,8 @@ describe('Simulation - 2D Z-plane projection (Flatland collision rule)', () => {
 
 describe('Simulation - Two-way DimensionPortal & 3D R/T cycling', () => {
   it('toggles 2D -> 3D -> 2D through the portal and cycles full 3D formations with R and 4-way Step Squads with T', () => {
-    const level02 = loadLevel('level02');
-    const sim = new Simulation(level02);
+    const demo02 = loadLevel('demo02');
+    const sim = new Simulation(demo02);
     expect(sim.activeMode).toBe('MODE_2D');
 
     // Select the second 3-block (at x=5, z=0) and walk into the portal at (8, 1, 0)
@@ -356,10 +586,10 @@ describe('Simulation - Two-way DimensionPortal & 3D R/T cycling', () => {
   });
 });
 
-describe('Simulation - Level 2 end-to-end 2D-to-3D playthrough', () => {
-  it('completes level02: 2D start -> portal to 3D -> walk around wall -> 8 as 2x2x2 through square tunnel -> mirror + Step Squad climb -> 3D 4-track to Goal', () => {
-    const level02 = loadLevel('level02');
-    const sim = new Simulation(level02);
+describe('Simulation - Demo 2 end-to-end 2D-to-3D playthrough', () => {
+  it('completes demo02: 2D start -> portal to 3D -> walk around wall -> 8 as 2x2x2 through square tunnel -> mirror + Step Squad climb -> 3D 4-track to Goal', () => {
+    const demo02 = loadLevel('demo02');
+    const sim = new Simulation(demo02);
 
     const reshapeTo = (w: number, h: number, d: number) => {
       for (let guard = 0; guard < 20; guard++) {

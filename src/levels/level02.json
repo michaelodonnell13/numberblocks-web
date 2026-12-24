@@ -1,209 +1,198 @@
 {
   "id": "level02",
-  "name": "Flatland to Blockworld",
+  "name": "Together We're Stronger",
   "mode": "MODE_2D",
+  "allowedActions": ["combine", "split"],
   "bounds": {
     "minX": 1,
-    "maxX": 54,
+    "maxX": 38,
     "minY": 0,
-    "maxY": 22,
-    "minZ": -5,
-    "maxZ": 5
+    "maxY": 16
   },
   "solids": [
-    { "x": 0, "y": 0, "z": 0, "width": 11, "height": 1, "depth": 1, "style": "grass" },
-    { "x": 0, "y": 1, "z": 0, "width": 1, "height": 8, "depth": 1, "style": "stone" },
-    { "x": 10, "y": 1, "z": 0, "width": 1, "height": 7, "depth": 1, "style": "stone" },
-
-    { "x": 6, "y": 0, "z": 1, "width": 12, "height": 1, "depth": 4, "style": "grass" },
-    { "x": 11, "y": 0, "z": 0, "width": 7, "height": 1, "depth": 1, "style": "grass" },
-
-    { "x": 18, "y": 0, "z": -2, "width": 14, "height": 1, "depth": 7, "style": "grass" },
-    { "x": 18, "y": 1, "z": -2, "width": 4, "height": 6, "depth": 3, "style": "wood" },
-    { "x": 18, "y": 1, "z": 3, "width": 4, "height": 6, "depth": 2, "style": "wood" },
-    { "x": 18, "y": 3, "z": 1, "width": 4, "height": 4, "depth": 2, "style": "wood" },
-
-    { "x": 32, "y": 0, "z": -3, "width": 11, "height": 6, "depth": 7, "style": "grass" },
-
-    { "x": 49, "y": 0, "z": -5, "width": 5, "height": 7, "depth": 5, "style": "grass" }
+    { "x": 0, "y": 0, "width": 39, "height": 1, "style": "grass" },
+    { "x": 0, "y": 1, "width": 1, "height": 11, "style": "stone" },
+    { "x": 18, "y": 7, "width": 2, "height": 5, "style": "stone" },
+    { "x": 25, "y": 3, "width": 6, "height": 9, "style": "wood" },
+    { "x": 38, "y": 1, "width": 1, "height": 11, "style": "stone" }
   ],
   "blocks": [
-    { "value": 3, "x": 3, "y": 1, "z": 0 },
-    { "value": 3, "x": 5, "y": 1, "z": 0 },
+    { "value": 2, "x": 3, "y": 1 },
     {
-      "value": 2,
-      "x": 13,
+      "value": 3,
+      "x": 7,
       "y": 1,
-      "z": 2,
       "recruitable": true,
-      "recruitDialogueId": "lvl2_recruit_two"
+      "recruitDialogueId": "lvl02_recruit_three"
     }
   ],
   "npcs": [
     {
-      "id": "npc-lord-flat",
-      "visual": "antagonist",
-      "name": "Lord Flat",
-      "position": { "x": 9, "y": 1, "z": 0 },
-      "dialogueId": "lvl2_antagonist_taunt"
+      "id": "sign-heavy-gate",
+      "visual": "signpost",
+      "name": "Gate Sign",
+      "position": { "x": 11, "y": 1, "z": 0 },
+      "dialogueId": "lvl02_gate_sign"
     },
     {
-      "id": "guide-3d-stairs",
+      "id": "guide-tiny-tunnel",
       "visual": "star_guide",
       "name": "Star Guide",
-      "position": { "x": 23, "y": 1, "z": 2 },
-      "dialogueId": "lvl2_stairs_tip"
+      "position": { "x": 22, "y": 1, "z": 0 },
+      "dialogueId": "lvl02_star_guide"
+    }
+  ],
+  "switches": [
+    {
+      "id": "sw-heavy-5",
+      "position": { "x": 14, "y": 1, "z": 0 },
+      "requiredValue": 5,
+      "stayPressed": true
+    }
+  ],
+  "gates": [
+    {
+      "id": "gate-heavy-5",
+      "position": { "x": 18, "y": 1, "z": 0 },
+      "width": 1,
+      "height": 6,
+      "depth": 1,
+      "requiredSwitchIds": ["sw-heavy-5"],
+      "stayOpen": true
     }
   ],
   "dialogues": [
     {
-      "id": "lvl2_intro",
+      "id": "lvl02_intro",
       "blocking": true,
       "lines": [
         {
-          "id": "lvl2_intro_01",
-          "speakerKind": "npc",
-          "speakerVisual": "antagonist",
-          "speakerName": "Lord Flat",
-          "mood": "mischievous",
-          "text": "Mwahaha! I built the tallest wall in Flatland and trapped Two behind it! You'll NEVER get past it in 2D!"
-        },
-        {
-          "id": "lvl2_intro_02",
-          "speakerKind": "block",
-          "speakerName": "Three",
-          "speakerValue": 3,
-          "mood": "curious",
-          "text": "Hmm... what is that glowing blue doorway with the spinning cube in front of the wall? Let's walk into it!"
-        }
-      ]
-    },
-    {
-      "id": "lvl2_antagonist_taunt",
-      "blocking": true,
-      "lines": [
-        {
-          "id": "lvl2_taunt_01",
-          "speakerKind": "npc",
-          "speakerVisual": "antagonist",
-          "speakerName": "Lord Flat",
-          "mood": "mischievous",
-          "text": "Heh! Don't even THINK about stepping into that shiny blue portal... you definitely won't find a way around my wall!"
-        }
-      ]
-    },
-    {
-      "id": "lvl2_portal_3d",
-      "blocking": true,
-      "lines": [
-        {
-          "id": "lvl2_portal_01",
-          "speakerKind": "environment",
-          "speakerName": "3D Portal",
-          "mood": "excited",
-          "text": "WHOA!! Welcome to 3D! Press Q and E to spin the camera, walk around Lord Flat's wall, and rescue Two!"
-        }
-      ]
-    },
-    {
-      "id": "lvl2_recruit_two",
-      "blocking": true,
-      "lines": [
-        {
-          "id": "lvl2_recruit_two_01",
+          "id": "lvl02_intro_01",
           "speakerKind": "block",
           "speakerName": "Two",
           "speakerValue": 2,
-          "mood": "excited",
-          "text": "Hooray, you found me! I'm joining your team! Combine 6 + 2 into Eight (C), then press R to become a 2 × 2 × 2 cube for that square tunnel!"
+          "mood": "curious",
+          "text": "That heavy gate has a big FIVE on the switch! Let's talk to Three and see if we can team up!"
         }
       ]
     },
     {
-      "id": "lvl2_stairs_tip",
+      "id": "lvl02_recruit_three",
       "blocking": true,
       "lines": [
         {
-          "id": "lvl2_stairs_01",
+          "id": "lvl02_recruit_01",
+          "speakerKind": "block",
+          "speakerName": "Three",
+          "speakerValue": 3,
+          "mood": "excited",
+          "text": "Stand next to me and press Combine (C)—two plus three makes FIVE!"
+        }
+      ]
+    },
+    {
+      "id": "lvl02_gate_sign",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl02_gate_sign_01",
+          "speakerKind": "npc",
+          "speakerVisual": "signpost",
+          "speakerName": "Gate Sign",
+          "mood": "happy",
+          "text": "A numbered switch only opens for a block that big or bigger! Combine 2 + 3 into FIVE to press the 5-plate!"
+        }
+      ]
+    },
+    {
+      "id": "lvl02_combined",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl02_combined_01",
+          "speakerKind": "block",
+          "speakerName": "Five",
+          "speakerValue": 5,
+          "mood": "excited",
+          "text": "Together we're FIVE! Now step on that heavy 5-switch to open the gate!"
+        }
+      ]
+    },
+    {
+      "id": "lvl02_split_hint",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl02_split_01",
+          "speakerKind": "block",
+          "speakerName": "Five",
+          "speakerValue": 5,
+          "mood": "curious",
+          "text": "Uh-oh, I'm too big for that tiny opening! Press Split (X) so we can split up and squeeze through!"
+        }
+      ]
+    },
+    {
+      "id": "lvl02_star_guide",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl02_guide_01",
           "speakerKind": "npc",
           "speakerVisual": "star_guide",
           "speakerName": "Star Guide",
           "mood": "happy",
-          "text": "Great job getting through the 3D tunnel! Split into Six, use the Magic Mirror, and build a Step Squad staircase to climb the cliff!"
+          "text": "That tunnel is only 2 blocks tall! Press Split (X) to separate Five into 2 + 3 (or 1 + 4) so the smaller block can walk right through!"
         }
       ]
     },
     {
-      "id": "lvl2_track_hint",
+      "id": "lvl02_heavy_hint",
       "blocking": false,
       "lines": [
         {
-          "id": "lvl2_track_hint_01",
+          "id": "lvl02_heavy_01",
           "speakerKind": "environment",
-          "speakerName": "3D 4-Ray Track",
-          "mood": "curious",
-          "text": "Look at the 4 side-by-side rays! Press R until Four stretches 4 blocks wide across all 4 lanes!"
+          "speakerName": "Gate Switch",
+          "mood": "thinking",
+          "text": "Too light! Combine 2 + 3 (C) into FIVE to press this switch!"
         }
       ]
     }
   ],
   "triggers": [
     {
-      "id": "trig_lvl2_start",
+      "id": "trig_lvl02_start",
       "type": "onLevelStart",
-      "dialogueId": "lvl2_intro",
+      "dialogueId": "lvl02_intro",
       "once": true
     },
     {
-      "id": "trig_lvl2_portal",
+      "id": "trig_lvl02_combined",
       "type": "onSimEvent",
-      "eventType": "dimensionShift",
-      "dialogueId": "lvl2_portal_3d",
+      "eventType": "combine",
+      "dialogueId": "lvl02_combined",
       "once": true
     },
     {
-      "id": "trig_lvl2_track_mismatch",
+      "id": "trig_lvl02_heavy_mismatch",
       "type": "onSimEvent",
-      "eventType": "trackMismatch",
-      "dialogueId": "lvl2_track_hint",
+      "eventType": "switchMismatch",
+      "dialogueId": "lvl02_heavy_hint",
       "once": false
-    }
-  ],
-  "portals": [
+    },
     {
-      "id": "portal-1",
-      "position": { "x": 8, "y": 1, "z": 0 },
-      "cooldownSeconds": 0.9
+      "id": "trig_lvl02_split_zone",
+      "type": "onEnterZone",
+      "dialogueId": "lvl02_split_hint",
+      "once": true,
+      "zone": { "x": 20, "y": 1, "z": 0, "width": 4, "height": 6, "depth": 1 }
     }
   ],
-  "mirrors": [
-    {
-      "id": "mirror-2",
-      "position": { "x": 26, "y": 1, "z": 1 },
-      "exitOffset": { "x": 2, "y": 0, "z": 0 },
-      "maxCopies": 1
-    }
-  ],
-  "rayPickups": [
-    {
-      "id": "ray-2",
-      "position": { "x": 37, "y": 6, "z": 0 }
-    }
-  ],
-  "numberTracks": [
-    {
-      "id": "track-4-3d",
-      "trackFactor": 4,
-      "rayAxis": "z",
-      "speed": 7.5,
-      "waypoints": [
-        { "x": 42.0, "y": 7.0, "z": 0.5 },
-        { "x": 46.5, "y": 9.2, "z": -1.2 },
-        { "x": 51.5, "y": 8.5, "z": -2.5 }
-      ]
-    }
-  ],
+  "mirrors": [],
+  "rayPickups": [],
+  "numberTracks": [],
   "goal": {
-    "position": { "x": 52, "y": 7, "z": -3 }
+    "position": { "x": 35, "y": 1, "z": 0 }
   }
 }

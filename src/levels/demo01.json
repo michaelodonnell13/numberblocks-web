@@ -1,0 +1,188 @@
+{
+  "id": "demo01",
+  "name": "Demo 1: 2D Playground",
+  "mode": "MODE_2D",
+  "bounds": {
+    "minX": 1,
+    "maxX": 57,
+    "minY": 0,
+    "maxY": 22
+  },
+  "solids": [
+    { "x": 0, "y": 0, "width": 29, "height": 1, "style": "grass" },
+    { "x": 0, "y": 1, "width": 1, "height": 10, "style": "stone" },
+    { "x": 11, "y": 3, "width": 7, "height": 4, "style": "wood" },
+    { "x": 29, "y": 0, "width": 12, "height": 6, "style": "grass" },
+    { "x": 51, "y": 0, "width": 7, "height": 7, "style": "grass" },
+    { "x": 57, "y": 7, "width": 1, "height": 8, "style": "stone" }
+  ],
+  "blocks": [
+    { "value": 3, "x": 3, "y": 1 },
+    {
+      "value": 3,
+      "x": 6,
+      "y": 1,
+      "recruitable": true,
+      "recruitDialogueId": "lvl1_recruit_three"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "sign-tunnel",
+      "visual": "signpost",
+      "name": "Tunnel Sign",
+      "position": { "x": 9, "y": 1, "z": 0 },
+      "dialogueId": "lvl1_tunnel_tip"
+    },
+    {
+      "id": "guide-stairs",
+      "visual": "star_guide",
+      "name": "Star Guide",
+      "position": { "x": 19, "y": 1, "z": 0 },
+      "dialogueId": "lvl1_stairs_tip"
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "lvl1_intro",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl1_intro_01",
+          "speakerKind": "block",
+          "speakerName": "Three",
+          "speakerValue": 3,
+          "mood": "happy",
+          "text": "Hi! I'm Three! Walk over to my friend Three and press Talk (V) so we can team up!"
+        }
+      ]
+    },
+    {
+      "id": "lvl1_recruit_three",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl1_recruit_01",
+          "speakerKind": "block",
+          "speakerName": "Three",
+          "speakerValue": 3,
+          "mood": "excited",
+          "text": "Yay! Now I'm on your team! Press Tab to switch between us, or press C to combine 3 + 3 into Six!"
+        }
+      ]
+    },
+    {
+      "id": "lvl1_tunnel_tip",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl1_tunnel_01",
+          "speakerKind": "npc",
+          "speakerVisual": "signpost",
+          "speakerName": "Tunnel Sign",
+          "mood": "curious",
+          "text": "That wooden tunnel is only 2 blocks tall! Press R to reshape Six into 3 × 2 so you can slide right under!"
+        }
+      ]
+    },
+    {
+      "id": "lvl1_stairs_tip",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl1_stairs_01",
+          "speakerKind": "npc",
+          "speakerVisual": "star_guide",
+          "speakerName": "Star Guide",
+          "mood": "happy",
+          "text": "Walk through the Magic Mirror to make a twin Six! Put one Six by the cliff and press T to make a Step Squad staircase!"
+        },
+        {
+          "id": "lvl1_stairs_02",
+          "speakerKind": "npc",
+          "speakerVisual": "star_guide",
+          "speakerName": "Star Guide",
+          "mood": "excited",
+          "text": "Then switch to your other Six with Tab, walk right up the stairs, and jump onto the high ledge!"
+        }
+      ]
+    },
+    {
+      "id": "lvl1_ray_got",
+      "blocking": true,
+      "lines": [
+        {
+          "id": "lvl1_ray_01",
+          "speakerKind": "environment",
+          "speakerName": "Ray Power",
+          "mood": "excited",
+          "text": "Awesome! Count the 4 glowing vertical rays on the track ahead—press R to stand 4 blocks tall and fly across!"
+        }
+      ]
+    },
+    {
+      "id": "lvl1_track_hint",
+      "blocking": false,
+      "lines": [
+        {
+          "id": "lvl1_track_hint_01",
+          "speakerKind": "environment",
+          "speakerName": "4-Ray Track",
+          "mood": "curious",
+          "text": "Count the 4 rays going up! Split into Four (X) and press R to stand 4 blocks tall!"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "trig_lvl1_start",
+      "type": "onLevelStart",
+      "dialogueId": "lvl1_intro",
+      "once": true
+    },
+    {
+      "id": "trig_lvl1_ray",
+      "type": "onSimEvent",
+      "eventType": "rayPickup",
+      "dialogueId": "lvl1_ray_got",
+      "once": true
+    },
+    {
+      "id": "trig_lvl1_track_mismatch",
+      "type": "onSimEvent",
+      "eventType": "trackMismatch",
+      "dialogueId": "lvl1_track_hint",
+      "once": false
+    }
+  ],
+  "mirrors": [
+    {
+      "id": "mirror-1",
+      "position": { "x": 21, "y": 1, "z": 0 },
+      "exitOffset": { "x": 2, "y": 0, "z": 0 },
+      "maxCopies": 1
+    }
+  ],
+  "rayPickups": [
+    {
+      "id": "ray-1",
+      "position": { "x": 35, "y": 6, "z": 0 }
+    }
+  ],
+  "numberTracks": [
+    {
+      "id": "track-4",
+      "trackFactor": 4,
+      "speed": 7.5,
+      "waypoints": [
+        { "x": 40.0, "y": 7.0, "z": 0 },
+        { "x": 45.5, "y": 9.2, "z": 0 },
+        { "x": 52.5, "y": 8.5, "z": 0 }
+      ]
+    }
+  ],
+  "goal": {
+    "position": { "x": 55, "y": 7, "z": 0 }
+  }
+}
